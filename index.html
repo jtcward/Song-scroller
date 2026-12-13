@@ -52,7 +52,7 @@ button:disabled{opacity:.35}
 <div id="strip">
   <button id="bMenu" aria-label="Menu"></button>
   <div id="who"><div id="sTitle"></div><div id="sNext"></div></div>
-  <div id="sRight"><span id="sCapo" class="pill capo hide"></span><span id="pos"></span></div>
+  <div id="sRight"><span id="sCapo" class="pill capo hide"></span><button id="pos" class="hide" aria-label="Jump to a song in this set"></button></div>
 </div>
 
 <style>
@@ -118,12 +118,27 @@ body.locked #sheet{overflow-y:hidden}
 </div>
 
 <style>
+#pos{min-height:36px;min-width:0;padding:0 10px;font-size:13px;color:var(--dim)}
+#bMenu{position:relative}
+#bMenu.due::after{content:"";position:absolute;top:7px;right:7px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+body.locked #pos{pointer-events:none;opacity:.35}
+#quick{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;z-index:20}
+#quickBox{width:100%;max-height:75dvh;overflow:auto;background:var(--bar);border-top:1px solid var(--line);border-radius:var(--r) var(--r) 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+#quickTitle{font-weight:700;padding:2px 4px}
+#quickList{display:flex;flex-direction:column;gap:6px}
+.qitem{justify-content:flex-start;text-align:left;min-height:56px;gap:12px;padding:6px 14px;width:100%}
+.qitem.now{border:2px solid var(--accent)}
+.qitem .n{color:var(--dim);width:1.6em}
+.qitem .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qitem .t div{overflow:hidden;text-overflow:ellipsis}
 .panel{display:none;flex:1;flex-direction:column;gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));overflow:auto;-webkit-user-select:text;user-select:text}
 .panel.show{display:flex}
+.stack{display:flex;flex-direction:column;gap:10px}
 .panel h3{margin:8px 0 0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 .panel p{margin:0;color:var(--dim);font-size:14px;line-height:1.4}
-.panel input[type=text],.panel textarea,.panel select{width:100%;font-size:16px;color:var(--fg);background:var(--bar);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px}
+.panel input[type=text],.panel input[type=search],.panel textarea,.panel select{width:100%;font-size:16px;color:var(--fg);background:var(--bar);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;-webkit-appearance:none;appearance:none}
 .panel textarea{flex:1;min-height:42vh;white-space:pre;resize:none;font-family:ui-monospace,Menlo,monospace}
+#anaText,#copyBox{min-height:30vh;flex:none}
 .item{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:var(--r);padding:4px 4px 4px 14px;background:var(--bar)}
 .item .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:8px 0}
 .item .t div{overflow:hidden;text-overflow:ellipsis}
@@ -131,35 +146,91 @@ body.locked #sheet{overflow-y:hidden}
 .item button{min-height:40px;min-width:40px;padding:0 12px}
 .item.now{border-color:var(--accent)}
 .item input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:0 0 auto}
-#picker{display:flex;flex-direction:column;gap:6px}
+.stick{position:sticky;top:-12px;z-index:2;background:var(--bg);margin:-8px -14px 0;padding:12px 14px 8px;display:flex;flex-direction:column;gap:8px}
+.letters{display:flex;gap:4px;overflow-x:auto}
+.lt{min-width:34px;min-height:36px;padding:0;font-size:14px;flex:0 0 auto}
+.lh{font-weight:700;color:var(--accent);padding:6px 4px 0;scroll-margin-top:150px}
+#songQ,#pickQ{flex:2}
+.banner{border:1px solid var(--accent);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.statbox{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--bar);font-size:14px;display:flex;flex-direction:column;gap:10px}
+.sk{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);margin-bottom:2px}
+.chipsrow{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+.warn{color:var(--accent);font-size:13px}
+.curve{display:flex;align-items:flex-end;gap:4px;height:58px}
+.bar{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:4px}
+.bar.na{background:transparent;border:1px dashed var(--line);height:4px}
 #sizeVal{flex:0 0 auto;min-width:3.5em;text-align:center;color:var(--dim)}
 </style>
+<div id="quick" class="hide"><div id="quickBox"><div id="quickTitle"></div><div id="quickList"></div><button id="quickClose">Close</button></div></div>
+
 <section id="lib" class="panel">
   <button id="bBack" class="primary"></button>
-  <h3>Display</h3>
-  <div class="row"><button id="bMinus" aria-label="Smaller text">A−</button><span id="sizeVal"></span><button id="bPlus" aria-label="Larger text">A+</button><button id="bTheme">Light</button></div>
-  <h3>Set list</h3>
-  <select id="setSel" aria-label="Choose set list"></select>
-  <div class="row"><input id="setName" type="text" placeholder="New set list name"><button id="bNewSet">Create</button><button id="bDelSet">Delete</button></div>
-  <div id="setItems" style="display:flex;flex-direction:column;gap:6px"></div>
-  <p id="setTotal"></p>
-  <button id="bAddMany" class="hide">Add several songs</button>
-  <div id="picker" class="hide"></div>
-  <h3>All songs</h3>
-  <button id="bNewSong">+ New song</button>
-  <div id="songItems" style="display:flex;flex-direction:column;gap:6px"></div>
-  <h3>Backup</h3>
-  <p>Your songs are stored only in this browser. Back them up now and then, especially before clearing Safari data.</p>
-  <div class="row"><button id="bExport">Save backup file</button><button id="bCopy">Copy backup</button></div>
-  <div class="row"><button id="bRestoreFile">Restore: file</button><button id="bRestoreClip">Restore: clipboard</button></div>
-  <input id="fileIn" type="file" accept=".json,application/json" class="hide">
-  <p id="backupMsg"></p>
-  <div id="restoreBox" class="row hide"><button id="bReplace" class="primary">Replace all</button><button id="bMerge">Add to existing</button><button id="bNoRestore">Cancel</button></div>
+  <div id="bkBanner" class="banner hide"><div id="bkText"></div><div class="row"><button id="bkNow" class="primary">Back up now</button><button id="bkLater">Later</button></div></div>
+  <div class="row" id="tabs"><button class="seg act" data-t="sets">Sets</button><button class="seg" data-t="songs">Songs</button><button class="seg" data-t="settings">Settings</button></div>
+
+  <div id="tabSets" class="stack">
+    <div id="sv-list" class="stack">
+      <div id="setCards" class="stack"></div>
+      <div class="row"><input id="setName" type="text" placeholder="New set list name"><button id="bNewSet">Create</button></div>
+    </div>
+    <div id="sv-detail" class="stack hide">
+      <button id="bAllSets"></button>
+      <input id="setRename" type="text" aria-label="Set list name">
+      <div class="row"><button id="bPerform" class="primary">Perform</button><button id="bDup">Duplicate</button><button id="bDelSet">Delete</button></div>
+      <div id="stats" class="statbox"></div>
+      <div id="sumBox" class="statbox hide"></div>
+      <div id="setItems" class="stack"></div>
+      <button id="bAddMany">Add songs</button>
+      <div class="row"><button id="bCopyClaude">Copy for Claude</button><button id="bPasteAna">Paste analysis</button></div>
+      <textarea id="copyBox" class="hide" readonly></textarea>
+      <p id="setMsg"></p>
+    </div>
+    <div id="sv-pick" class="stack hide">
+      <div class="stick">
+        <div class="row"><button id="bPickCancel">Cancel</button><button id="bPickAdd" class="primary">Add 0</button></div>
+        <input id="pickQ" type="search" placeholder="Search songs" autocomplete="off">
+        <div id="pickLetters" class="letters"></div>
+      </div>
+      <div id="pickList" class="stack"></div>
+    </div>
+    <div id="sv-ana" class="stack hide">
+      <p>Paste Claude's full reply here. The app reads the JSON block at the end and shows a preview before changing anything.</p>
+      <textarea id="anaText" placeholder="Paste Claude's reply" spellcheck="false"></textarea>
+      <div class="row"><button id="bAnaClip">Paste from clipboard</button><button id="bAnaRead" class="primary">Read analysis</button></div>
+      <p id="anaMsg"></p>
+      <div id="anaPrev" class="stack"></div>
+      <button id="bAnaCancel">Cancel</button>
+    </div>
+  </div>
+
+  <div id="tabSongs" class="stack hide">
+    <div class="stick">
+      <div class="row"><input id="songQ" type="search" placeholder="Search songs" autocomplete="off"><button id="bNewSong">+ New song</button></div>
+      <div id="songLetters" class="letters"></div>
+    </div>
+    <div id="songList" class="stack"></div>
+  </div>
+
+  <div id="tabSettings" class="stack hide">
+    <h3>Display</h3>
+    <div class="row"><button id="bMinus" aria-label="Smaller text">A−</button><span id="sizeVal"></span><button id="bPlus" aria-label="Larger text">A+</button><button id="bTheme">Light</button></div>
+    <h3>Backup</h3>
+    <p>Your songs are stored only in this browser. Back them up now and then, especially before clearing Safari data.</p>
+    <p id="lastBk"></p>
+    <div class="row"><button id="bExport">Save backup file</button><button id="bCopy">Copy backup</button></div>
+    <div class="row"><button id="bRestoreFile">Restore: file</button><button id="bRestoreClip">Restore: clipboard</button></div>
+    <input id="fileIn" type="file" accept=".json,application/json" class="hide">
+    <p id="backupMsg"></p>
+    <div id="restoreBox" class="row hide"><button id="bReplace" class="primary">Replace all</button><button id="bMerge">Add to existing</button><button id="bNoRestore">Cancel</button></div>
+  </div>
 </section>
+
 <section id="edit" class="panel">
   <p>Paste a chord sheet with chords above the lyrics. From Ultimate Guitar: open the song, select the text, copy, then tap Paste here.</p>
   <input id="songTitle" type="text" placeholder="Song title" autocomplete="off">
   <div class="row"><select id="songCapo" aria-label="Capo fret"></select><input id="songKey" type="text" placeholder="Key" autocomplete="off"><input id="songLen" type="text" placeholder="Length m:ss" inputmode="numeric" autocomplete="off"></div>
+  <div class="row"><input id="songTempo" type="text" placeholder="Tempo BPM" inputmode="numeric" autocomplete="off"><select id="songEnergy" aria-label="Energy"></select></div>
+  <div class="row"><input id="songGenre" type="text" placeholder="Genre" autocomplete="off"><input id="songMood" type="text" placeholder="Mood" autocomplete="off"></div>
   <input id="songNote" type="text" placeholder="Note (tuning, reminder)" autocomplete="off">
   <textarea id="songText" placeholder="Paste chords and lyrics here" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
   <div class="row"><button id="bPaste">Paste</button><button id="bSaveSong" class="primary">Save</button></div>
@@ -167,6 +238,7 @@ body.locked #sheet{overflow-y:hidden}
 </section>
 
 <script>
+
 (function(){
 var $=function(id){return document.getElementById(id)};
 var sheet=$('sheet'),inner=$('inner'),heard=$('heard');
@@ -296,10 +368,13 @@ function updateChip(){
   if(act>=0){var b=chipList[act].b,bx=$('chips');bx.scrollLeft=b.offsetLeft-bx.clientWidth/2+b.offsetWidth/2}
 }
 function scrollToEl(el,instant){sheet.scrollTo({top:Math.max(0,el.offsetTop-sheet.clientHeight*0.28),behavior:instant?'auto':'smooth'})}
-var weakI=-1,weakN=0,farI=-1,farT=0,jumpsOn=true;
+var weakI=-1,weakN=0,farI=-1,farT=0,farBase=0,manualAt=0,lastTotal=0,moveBase=0,follow='auto';
+function nowMs(){return Date.now()}
 function goTo(i,instant){
   if(i<0||i>=L.length)return;
   cur=i;farI=-1;weakI=-1;weakN=0;var o=L[i];setHl([o.el]);scrollToEl(o.el,instant);updateChip();
+  moveBase=lastTotal;
+  if(instant){manualAt=nowMs();for(var q=0;q<C.length;q++)if(C[q].el===o.el){cp=q-1;break}}
 }
 function relayout(){
   if(isHidden()||sheet.clientWidth<50)return;
@@ -343,17 +418,31 @@ function lineScore(tail,words){
   for(k=n-m;k<n;k++)den+=wt(k);
   return {sum:raw,score:wsum/den};
 }
-try{if(localStorage.getItem('cs_jumps')==='off')jumpsOn=false}catch(e){}
-function jumpLabel(){$('bJump').textContent=jumpsOn?'Jumps: Auto':'Jumps: Off'}
-$('bJump').onclick=function(){jumpsOn=!jumpsOn;farI=-1;jumpLabel();try{localStorage.setItem('cs_jumps',jumpsOn?'on':'off')}catch(e){}};
+try{var fm=localStorage.getItem('cs_jumps');if(fm==='off'||fm==='hold')follow=fm}catch(e){}
+function jumpLabel(){$('bJump').textContent=follow==='auto'?'Jumps: Auto':follow==='off'?'Jumps: Off':'Hold'}
+$('bJump').onclick=function(){follow=follow==='auto'?'off':follow==='off'?'hold':'auto';farI=-1;jumpLabel();if(follow==='hold')heard.textContent='Held. The sheet will not move on its own. Tap a line to move.';try{localStorage.setItem('cs_jumps',follow)}catch(e){}};
 function process(text){
-  var tail=content(norm(text).slice(-10)).slice(-8);
+  var all=norm(text),total=all.length;
+  var tail=content(all.slice(-10)).slice(-8);
   if(!tail.length||!L.length)return;
-  var now=Date.now(),lo=Math.max(0,cur-1),hi=Math.min(L.length-1,cur+4);
+  if(total<lastTotal-2)farI=-1;
+  lastTotal=total;
+  if(follow==='hold'){heard.textContent='Held. Heard: '+tail.join(' ');return}
+  var now=nowMs(),lo=Math.max(0,cur-1),hi=Math.min(L.length-1,cur+4);
   function strong(s,n,sumMin,scMin){return s.sum>=Math.min(sumMin,0.8*n)&&s.score>=scMin}
   var scores=[],i;for(i=0;i<L.length;i++)scores.push(lineScore(tail,L[i].words));
+  /* 3 and 4: nearby lines first (just behind, current, and the next few ahead) */
+  /* identical lines in a row (a repeated chorus line): the same words that put us on this
+     line must not also push us on to its twin, so wait for fresh words first */
+  var fresh=total-moveBase;
+  function twinWait(j){
+    if(cur<0||j<=cur)return false;
+    var a=L[cur].words;
+    return lineScore(L[j].words,a).score>=0.85&&fresh<Math.max(2,Math.min(a.length,3));
+  }
   var bi=-1,bv=0;
   for(i=lo;i<=hi;i++){
+    if(twinWait(i))continue;
     var prior=i===cur+1?1.15:i===cur?1:i>cur?1.05:0.85,v=scores[i].score*prior;
     if(v>bv){bv=v;bi=i}
   }
@@ -366,23 +455,30 @@ function process(text){
     else msg+='\nClose: '+L[bi].raw;
   }else{
     weakI=-1;weakN=0;
+    /* 5 and 6: a distant match. Several identical copies may exist, so prefer the one
+       that follows on from where we are, and wait for more words before jumping. */
     var fi=-1;
-    if(jumpsOn){
+    if(follow==='auto'&&now-manualAt>6000){
       var top=0;for(i=0;i<L.length;i++)if((i<lo||i>hi)&&scores[i].score>top)top=scores[i].score;
       if(top>=0.7){
-        var dist=1e9;
+        var bc=1e9;
         for(i=0;i<L.length;i++){
           if(i>=lo&&i<=hi)continue;
           var s=scores[i];
-          if(s.score>=top*0.9&&strong(s,L[i].words.length,2.5,0.7)&&Math.abs(i-cur)<dist){dist=Math.abs(i-cur);fi=i}
+          if(s.score>=top*0.9&&strong(s,L[i].words.length,2.5,0.7)){
+            var d=i-cur,cost=d>0?d:(-d)*2+3;
+            if(i>0)cost-=4*lineScore(tail,L[i-1].words.concat(L[i].words)).score;
+            if(cost<bc){bc=cost;fi=i}
+          }
         }
       }
     }
     if(fi>=0){
-      if(farI>=0&&fi>=farI&&fi<=farI+3)farI=fi;else{farI=fi;farT=now}
-      if(now-farT>=1000){var t=fi;farI=-1;msg+='\nMatch: '+L[t].raw;goTo(t)}
+      if(farI>=0&&fi>=farI&&fi<=farI+3)farI=fi;else{farI=fi;farT=now;farBase=total}
+      if(now-farT>=1000&&total-farBase>=4){var t=fi;farI=-1;msg+='\nMatch: '+L[t].raw;goTo(t)}
       else msg+='\nJump?: '+L[fi].raw;
     }else farI=-1;
+    /* 7: low confidence leaves the position alone */
   }
   heard.textContent=msg;
 }
@@ -393,6 +489,7 @@ function view(v){
   ['sheet','dock','strip','live'].forEach(function(id){$(id).classList.toggle('hide',!st)});
   $('chips').classList.toggle('hide',!st||!$('chips').dataset.has);
   $('lib').classList.toggle('show',v==='lib');$('edit').classList.toggle('show',v==='edit');
+  if(!st)$('quick').classList.add('hide');
 }
 function openSong(id){
   var s=song(id);if(!s)return;S.songId=id;save();
@@ -400,76 +497,254 @@ function openSong(id){
   $('sTitle').textContent=s.title||'Untitled';
   var cp0=$('sCapo');if(s.capo){cp0.innerHTML=ic('capo');cp0.appendChild(document.createTextNode('Capo '+s.capo));cp0.classList.remove('hide')}else cp0.classList.add('hide');
   render(s.text,s.title,s);sheet.scrollTop=0;
-  if(listening&&mode==='scroll'){}
   updateNav();
 }
 function updateNav(){
   var set=curSet(),i=set?set.songIds.indexOf(S.songId):-1,nx=(set&&i>=0&&i<set.songIds.length-1)?song(set.songIds[i+1]):null;
   $('bPrev').disabled=!(set&&i>0);$('bNext').disabled=!nx;
-  $('pos').textContent=(set&&i>=0)?(i+1)+' / '+set.songIds.length:'';
+  var p=$('pos');p.textContent=(set&&i>=0)?(i+1)+' / '+set.songIds.length:'';p.classList.toggle('hide',!(set&&i>=0));
   $('sNext').textContent=nx?'Next: '+(nx.title||'Untitled'):'';
 }
 function step(d){var set=curSet();if(!set)return;var i=set.songIds.indexOf(S.songId)+d;if(i>=0&&i<set.songIds.length)openSong(set.songIds[i])}
 $('bPrev').onclick=function(){step(-1)};$('bNext').onclick=function(){step(1)};
+function openQuick(){
+  var set=curSet();if(!set)return;
+  $('quickTitle').textContent=set.name;var ql=$('quickList');ql.innerHTML='';
+  set.songIds.forEach(function(id,i){var s=song(id);if(!s)return;
+    var d=document.createElement('button');d.className='qitem'+(id===S.songId?' now':'');
+    var n=document.createElement('span');n.className='n';n.textContent=i+1;
+    var t=document.createElement('span');t.className='t';fillT(t,s);
+    d.appendChild(n);d.appendChild(t);d.onclick=function(){$('quick').classList.add('hide');openSong(id)};ql.appendChild(d)});
+  $('quick').classList.remove('hide');
+  var now=ql.querySelector('.now');if(now)now.scrollIntoView({block:'center'});
+}
+$('pos').onclick=openQuick;
+$('quickClose').onclick=function(){$('quick').classList.add('hide')};
+$('quick').onclick=function(e){if(e.target===this)this.classList.add('hide')};
 
-/* ---------- library ---------- */
+/* ---------- library helpers ---------- */
 function fillT(t,s){
   t.innerHTML='';var a=document.createElement('div');a.textContent=s.title||'Untitled';t.appendChild(a);
-  var p=[];if(s.capo)p.push('Capo '+s.capo);if(s.key)p.push('Key '+s.key);if(s.len)p.push(fmt(s.len));
+  var p=[];if(s.capo)p.push('Capo '+s.capo);if(s.key)p.push('Key '+s.key);if(s.len)p.push(fmt(s.len));if(s.genre)p.push(s.genre);
   if(p.length){var b=document.createElement('div');b.className='sub';b.textContent=p.join(' · ');t.appendChild(b)}
 }
 function btn(label,fn,aria){var b=document.createElement('button');b.textContent=label;if(aria)b.setAttribute('aria-label',aria);b.onclick=function(e){e.stopPropagation();fn()};return b}
 function btnI(icon,fn,aria){var b=document.createElement('button');b.innerHTML=ic(icon);b.setAttribute('aria-label',aria);b.onclick=function(e){e.stopPropagation();fn()};return b}
-function renderLib(){
-  $('sizeVal').textContent=fs+' px';
-  var sel=$('setSel');sel.innerHTML='';
-  var none=document.createElement('option');none.value='';none.textContent='No set list (single songs)';sel.appendChild(none);
-  S.sets.forEach(function(s){var o=document.createElement('option');o.value=s.id;o.textContent=s.name+' ('+s.songIds.length+')';sel.appendChild(o)});
-  sel.value=S.setId||'';
-  var si=$('setItems');si.innerHTML='';var set=curSet();
-  $('bAddMany').classList.toggle('hide',!set);$('picker').classList.add('hide');
-  var tot=0,nl=0;if(set)set.songIds.forEach(function(id){var s=song(id);if(s){if(s.len)tot+=s.len;else nl++}});
-  $('setTotal').textContent=set&&set.songIds.length?'Total '+fmt(tot)+(nl?' ('+nl+' without a length)':''):'';
-  if(set){
-    if(!set.songIds.length){var p=document.createElement('p');p.textContent='Empty. Add songs from the list below with "+ Set".';si.appendChild(p)}
-    set.songIds.forEach(function(id,i){
-      var s=song(id);if(!s)return;
-      var d=document.createElement('div');d.className='item'+(id===S.songId?' now':'');
-      var n=document.createElement('span');n.className='n';n.textContent=(i+1);
-      var t=document.createElement('span');t.className='t';fillT(t,s);
-      t.onclick=function(){openSong(id)};
-      d.appendChild(n);d.appendChild(t);
-      d.appendChild(btnI('up',function(){mv(i,-1)},'Move up'));
-      d.appendChild(btnI('down',function(){mv(i,1)},'Move down'));
-      d.appendChild(btnI('x',function(){set.songIds.splice(i,1);save();renderLib();updateNav()},'Remove from set'));
-      si.appendChild(d);
-    });
-  }
-  var li=$('songItems');li.innerHTML='';
-  S.songs.forEach(function(s){
-    var d=document.createElement('div');d.className='item';
-    var t=document.createElement('span');t.className='t';fillT(t,s);t.onclick=function(){openSong(s.id)};
-    d.appendChild(t);
-    if(set)d.appendChild(btn('+ Set',function(){set.songIds.push(s.id);save();renderLib();updateNav()}));
-    d.appendChild(btn('Edit',function(){editSong(s.id)}));
-    li.appendChild(d);
+function note(el,t){el.textContent=t}
+function sortedSongs(){return S.songs.slice().sort(function(a,b){return (a.title||'').toLowerCase().localeCompare((b.title||'').toLowerCase())})}
+function letterOf(t){var c=(t||'').trim().charAt(0).toUpperCase();return /[A-Z]/.test(c)?c:'#'}
+function buildAZ(listEl,lettersEl,arr,q,rowFn){
+  listEl.innerHTML='';lettersEl.innerHTML='';
+  q=(q||'').trim().toLowerCase();
+  var items=arr.filter(function(s){return !q||((s.title||'')+' '+(s.key||'')+' '+(s.genre||'')+' '+(s.mood||'')).toLowerCase().indexOf(q)>=0});
+  if(!items.length){var p=document.createElement('p');p.textContent=arr.length?'No songs match.':'No songs here yet.';listEl.appendChild(p);return}
+  var curL='',first={};
+  items.forEach(function(s){
+    var l=letterOf(s.title);
+    if(!q&&l!==curL){curL=l;var h=document.createElement('div');h.className='lh';h.textContent=l;listEl.appendChild(h);first[l]=h}
+    listEl.appendChild(rowFn(s));
+  });
+  if(!q)Object.keys(first).forEach(function(l){
+    var b=document.createElement('button');b.className='lt';b.textContent=l;b.onclick=function(){first[l].scrollIntoView({block:'start'})};lettersEl.appendChild(b);
   });
 }
-function mv(i,d){var a=curSet().songIds,j=i+d;if(j<0||j>=a.length)return;var x=a[i];a[i]=a[j];a[j]=x;save();renderLib();updateNav()}
-$('setSel').onchange=function(){S.setId=this.value||null;save();renderLib();updateNav()};
-$('bNewSet').onclick=function(){var n=$('setName').value.trim();if(!n)return;var s={id:uid(),name:n,songIds:[]};S.sets.push(s);S.setId=s.id;$('setName').value='';save();renderLib();updateNav()};
-$('bDelSet').onclick=function(){if(!S.setId)return;S.sets=S.sets.filter(function(s){return s.id!==S.setId});S.setId=null;save();renderLib();updateNav()};
-$('bAddMany').onclick=function(){
-  var set=curSet();if(!set)return;var pk=$('picker');pk.innerHTML='';
-  var avail=S.songs.filter(function(s){return set.songIds.indexOf(s.id)<0});
-  if(!avail.length){var m=document.createElement('p');m.textContent='All your songs are already in this set.';pk.appendChild(m);pk.classList.remove('hide');return}
-  avail.forEach(function(s){var l=document.createElement('label');l.className='item';var c=document.createElement('input');c.type='checkbox';c.value=s.id;var t=document.createElement('span');t.className='t';fillT(t,s);l.appendChild(c);l.appendChild(t);pk.appendChild(l)});
-  var rw=document.createElement('div');rw.className='row';
-  var ok=btn('Add selected',function(){pk.querySelectorAll('input:checked').forEach(function(c){set.songIds.push(c.value)});save();renderLib();updateNav()});ok.className='primary';
-  rw.appendChild(ok);rw.appendChild(btn('Cancel',function(){pk.classList.add('hide')}));pk.appendChild(rw);pk.classList.remove('hide');
-};
-$('bMenu').onclick=function(){stopAll();renderLib();view('lib')};
+function nt(t){return String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+
+/* ---------- menu and tabs ---------- */
+var tab='sets',setView='list',detailId=null,pickQ='',pickSel=[],anaRes=null;
+function getDetail(){for(var i=0;i<S.sets.length;i++)if(S.sets[i].id===detailId)return S.sets[i];return null}
+function showTab(t){
+  tab=t;
+  ['Sets','Songs','Settings'].forEach(function(x){$('tab'+x).classList.toggle('hide',x.toLowerCase()!==t)});
+  document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('act',b.dataset.t===t)});
+  renderTab();
+}
+function renderTab(){if(tab==='sets')renderSets();else if(tab==='songs')renderSongs();else renderSettings()}
+function openMenu(t){stopAll();view('lib');renderBanner();showTab(t||tab)}
+document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){showTab(b.dataset.t)}});
+$('bMenu').onclick=function(){openMenu()};
 $('bBack').onclick=function(){openSong(S.songId)};
+
+/* ---------- sets tab ---------- */
+function setViewShow(v){setView=v;['list','detail','pick','ana'].forEach(function(x){$('sv-'+x).classList.toggle('hide',x!==v)})}
+function setTotalText(set){var tot=0;set.songIds.forEach(function(id){var s=song(id);if(s)tot+=s.len||0});return set.songIds.length+' songs'+(tot?' · '+fmt(tot):'')}
+function renderSets(){
+  if(setView==='list')renderSetCards();
+  else if(setView==='detail')renderDetail();
+  else if(setView==='pick')renderPick();
+}
+function renderSetCards(){
+  var c=$('setCards');c.innerHTML='';
+  function card(title,sub,on,fn){
+    var d=document.createElement('div');d.className='item'+(on?' now':'');
+    var t=document.createElement('span');t.className='t';var a=document.createElement('div');a.textContent=title;t.appendChild(a);
+    var b=document.createElement('div');b.className='sub';b.textContent=sub;t.appendChild(b);
+    d.appendChild(t);d.onclick=fn;c.appendChild(d);
+  }
+  card('No active set','Songs play one at a time',!S.setId,function(){S.setId=null;save();updateNav();renderSetCards()});
+  S.sets.forEach(function(s){card(s.name,setTotalText(s),s.id===S.setId,function(){detailId=s.id;S.setId=s.id;save();updateNav();setViewShow('detail');renderDetail()})});
+}
+$('bNewSet').onclick=function(){
+  var n=$('setName').value.trim();if(!n)return;
+  var s={id:uid(),name:n,songIds:[]};S.sets.push(s);S.setId=s.id;detailId=s.id;$('setName').value='';save();updateNav();setViewShow('detail');renderDetail();
+};
+$('bAllSets').onclick=function(){setViewShow('list');renderSets()};
+$('setRename').onchange=function(){var s=getDetail();if(s){s.name=this.value.trim()||s.name;this.value=s.name;save()}};
+$('bPerform').onclick=function(){var s=getDetail();if(s&&s.songIds.length){S.setId=s.id;save();openSong(s.songIds[0])}else note($('setMsg'),'Add songs first.')};
+$('bDup').onclick=function(){
+  var s=getDetail();if(!s)return;
+  var c={id:uid(),name:s.name+' copy',songIds:s.songIds.slice()};S.sets.push(c);S.setId=c.id;detailId=c.id;save();updateNav();renderDetail();note($('setMsg'),'Duplicated.');
+};
+$('bDelSet').onclick=function(){
+  var s=getDetail();if(!s)return;
+  S.sets=S.sets.filter(function(x){return x.id!==s.id});if(S.setId===s.id)S.setId=null;detailId=null;save();updateNav();setViewShow('list');renderSets();
+};
+var OPEN=new Set(['A','Am','A7','Am7','Amaj7','Asus2','Asus4','A7sus4','C','C7','Cmaj7','Cadd9','D','Dm','D7','Dm7','Dsus2','Dsus4','Dmaj7','Dadd9','E','Em','E7','Em7','Esus4','G','G7','Gmaj7','Gsus4','Gadd9','B7','Fmaj7']);
+function hardChords(s){
+  var seen={};(s.text||'').replace(/\r/g,'').split('\n').forEach(function(l){if(classify(l)==='chord')l.trim().split(/\s+/).forEach(function(t){if(CH.test(t)){var c=t.split('/')[0];if(!OPEN.has(c))seen[c]=1}})});
+  return Object.keys(seen);
+}
+function renderStats(set){
+  var box=$('stats');box.innerHTML='';
+  var ss=set.songIds.map(song).filter(Boolean),n=ss.length;
+  function line(label,node){var d=document.createElement('div');var l=document.createElement('div');l.className='sk';l.textContent=label;d.appendChild(l);
+    if(typeof node==='string'){var v=document.createElement('div');v.textContent=node;d.appendChild(v)}else d.appendChild(node);box.appendChild(d)}
+  if(!n){line('Set','Empty. Add songs to see stats.');return}
+  var tot=0,nl=0;ss.forEach(function(s){if(s.len)tot+=s.len;else nl++});
+  line('Length',n+' songs · '+fmt(tot)+(nl?' ('+nl+' without a length)':''));
+  var kw=document.createElement('div'),kf=document.createElement('div');kf.className='chipsrow';
+  ss.forEach(function(s){var p=document.createElement('span');p.className='pill';p.textContent=s.key||'?';kf.appendChild(p)});kw.appendChild(kf);
+  var runs=[],i=0;while(i<n){var j=i;while(j+1<n&&ss[i].key&&ss[j+1].key===ss[i].key)j++;if(j-i>=2)runs.push('Key '+ss[i].key+' for songs '+(i+1)+' to '+(j+1));i=j+1}
+  if(runs.length){var w=document.createElement('div');w.className='warn';w.textContent=runs.join('. ')+'. Consider mixing it up.';kw.appendChild(w)}
+  line('Key flow',kw);
+  var capos={},cc=0,chg=0;ss.forEach(function(s,x){if(s.capo){cc++;capos[s.capo]=1}if(x>0&&(s.capo||0)!==(ss[x-1].capo||0))chg++});
+  line('Capo',cc?'Capo on '+cc+' of '+n+' songs (fret '+Object.keys(capos).join(', ')+'). '+chg+' change'+(chg===1?'':'s')+' between songs.':'No capo needed.');
+  var hardAll={},hs=0;ss.forEach(function(s){var h=hardChords(s);if(h.length)hs++;h.forEach(function(c){hardAll[c]=1})});
+  var hk=Object.keys(hardAll);
+  line('Chords',hs===0?'All open chords.':(hs/n<=0.25?'Mostly open chords':'Several barre or less common chords')+' ('+hs+' of '+n+' songs use '+hk.slice(0,6).join(', ')+(hk.length>6?'…':'')+').');
+  var en=ss.filter(function(s){return s.energy>0}).length;
+  if(en>=2){var cv=document.createElement('div');cv.className='curve';
+    ss.forEach(function(s,x){var b=document.createElement('div');b.className='bar'+(s.energy?'':' na');if(s.energy)b.style.height=(s.energy*10+6)+'px';b.title=(x+1)+'. '+s.title;cv.appendChild(b)});line('Energy by song',cv)}
+  var tp=ss.map(function(s){return s.tempo}).filter(function(t){return t>0});
+  if(tp.length)line('Tempo',Math.min.apply(null,tp)+' to '+Math.max.apply(null,tp)+' BPM ('+tp.length+' of '+n+' songs have one).');
+  var gt={};ss.forEach(function(s){if(s.genre)gt[s.genre]=(gt[s.genre]||0)+1});
+  var gk=Object.keys(gt).sort(function(a,b){return gt[b]-gt[a]});
+  if(gk.length)line('Genres',gk.map(function(g){return g+' ×'+gt[g]}).join(', '));
+  if(en<2||!tp.length)line('Tip','Add energy and tempo in a song\'s Edit screen, or use Copy for Claude below to fill them in.');
+}
+function renderDetail(){
+  var set=getDetail();if(!set){setViewShow('list');renderSets();return}
+  $('setRename').value=set.name;
+  renderStats(set);
+  var sb=$('sumBox');
+  if(set.summary){sb.classList.remove('hide');sb.innerHTML='';var l=document.createElement('div');l.className='sk';l.textContent='Claude summary';var v=document.createElement('div');v.textContent=set.summary;sb.appendChild(l);sb.appendChild(v)}else sb.classList.add('hide');
+  var si=$('setItems');si.innerHTML='';
+  if(!set.songIds.length){var p=document.createElement('p');p.textContent='Empty. Tap Add songs.';si.appendChild(p)}
+  set.songIds.forEach(function(id,i){
+    var s=song(id);if(!s)return;
+    var d=document.createElement('div');d.className='item'+(id===S.songId?' now':'');
+    var n=document.createElement('span');n.className='n';n.textContent=(i+1);
+    var t=document.createElement('span');t.className='t';fillT(t,s);t.onclick=function(){S.setId=set.id;save();openSong(id)};
+    d.appendChild(n);d.appendChild(t);
+    d.appendChild(btnI('up',function(){mv(set,i,-1)},'Move up'));
+    d.appendChild(btnI('down',function(){mv(set,i,1)},'Move down'));
+    d.appendChild(btnI('x',function(){set.songIds.splice(i,1);save();renderDetail();updateNav()},'Remove from set'));
+    si.appendChild(d);
+  });
+  $('copyBox').classList.add('hide');
+}
+function mv(set,i,d){var a=set.songIds,j=i+d;if(j<0||j>=a.length)return;var x=a[i];a[i]=a[j];a[j]=x;save();renderDetail();updateNav()}
+
+/* picker */
+$('bAddMany').onclick=function(){pickSel=[];pickQ='';$('pickQ').value='';setViewShow('pick');renderPick()};
+function pickBtn(){$('bPickAdd').textContent='Add '+pickSel.length}
+function renderPick(){
+  var set=getDetail();if(!set){setViewShow('list');return}
+  var avail=sortedSongs().filter(function(s){return set.songIds.indexOf(s.id)<0});
+  buildAZ($('pickList'),$('pickLetters'),avail,pickQ,function(s){
+    var l=document.createElement('label');l.className='item';var c=document.createElement('input');c.type='checkbox';c.checked=pickSel.indexOf(s.id)>=0;
+    c.onchange=function(){var x=pickSel.indexOf(s.id);if(c.checked&&x<0)pickSel.push(s.id);else if(!c.checked&&x>=0)pickSel.splice(x,1);pickBtn()};
+    var t=document.createElement('span');t.className='t';fillT(t,s);l.appendChild(c);l.appendChild(t);return l;
+  });
+  pickBtn();
+}
+$('pickQ').oninput=function(){pickQ=this.value;renderPick()};
+$('bPickCancel').onclick=function(){setViewShow('detail');renderDetail()};
+$('bPickAdd').onclick=function(){var set=getDetail();if(set){pickSel.forEach(function(id){if(set.songIds.indexOf(id)<0)set.songIds.push(id)});save();updateNav()}setViewShow('detail');renderDetail()};
+
+/* copy for Claude */
+function buildPrompt(set){
+  var ss=set.songIds.map(song).filter(Boolean),tot=0;ss.forEach(function(s){tot+=s.len||0});
+  var lines=ss.map(function(s,i){return (i+1)+'. '+s.title+' | Key '+(s.key||'?')+' | '+(s.capo?'Capo '+s.capo:'No capo')+' | '+(s.len?fmt(s.len):'length ?')+(s.note?' | '+s.note:'')});
+  return 'Please analyze this set list for a live solo guitar and vocal performance.\n\nSet: '+set.name+' ('+ss.length+' songs, '+fmt(tot)+')\n'+lines.join('\n')+
+    '\n\nReply with two parts.\n1) A short summary: overall mood, likely genres, pacing, and what you would reorder or swap.\n2) A JSON block in a ```json code fence, exactly in this shape:\n{"summary":"one or two sentences","songs":[{"n":1,"title":"...","genre":"...","mood":"...","energy":3,"tempo":100}]}\nenergy is 1 (calm) to 5 (high). tempo is your best estimate in BPM, or null if unsure. Use the same numbering and titles as above.';
+}
+$('bCopyClaude').onclick=function(){
+  var set=getDetail();if(!set||!set.songIds.length){note($('setMsg'),'Add songs first.');return}
+  var txt=buildPrompt(set),cb=$('copyBox');
+  function fallback(){cb.value=txt;cb.classList.remove('hide');cb.focus();cb.select();note($('setMsg'),'Copy was blocked. Select the text above and copy it by hand.')}
+  try{navigator.clipboard.writeText(txt).then(function(){cb.classList.add('hide');note($('setMsg'),'Copied. Paste it into Claude, then come back and tap Paste analysis.')}).catch(fallback)}catch(e){fallback()}
+};
+
+/* paste analysis */
+$('bPasteAna').onclick=function(){anaRes=null;$('anaText').value='';$('anaPrev').innerHTML='';note($('anaMsg'),'');setViewShow('ana')};
+$('bAnaCancel').onclick=function(){setViewShow('detail');renderDetail()};
+$('bAnaClip').onclick=function(){try{navigator.clipboard.readText().then(function(t){$('anaText').value=t}).catch(function(){$('anaText').focus()})}catch(e){$('anaText').focus()}};
+function cleanStr(v,max){return typeof v==='string'?v.trim().slice(0,max):''}
+function parseAna(text,set){
+  var m=/```(?:json)?\s*([\s\S]*?)```/i.exec(text),js=m?m[1]:text,a=js.indexOf('{'),b=js.lastIndexOf('}');
+  if(a<0||b<=a)return null;
+  var o;try{o=JSON.parse(js.slice(a,b+1))}catch(e){return null}
+  if(!o||!Array.isArray(o.songs))return null;
+  var ss=set.songIds.map(song).filter(Boolean),rows=[],skipped=0;
+  o.songs.slice(0,200).forEach(function(e){
+    if(!e||typeof e!=='object')return;
+    var tgt=null,n=parseInt(e.n,10);
+    if(n>=1&&ss[n-1]&&(!e.title||nt(e.title)===nt(ss[n-1].title)))tgt=ss[n-1];
+    if(!tgt&&e.title){var k=nt(e.title);ss.forEach(function(s){if(!tgt&&(nt(s.title)===k||(k.length>3&&(nt(s.title).indexOf(k)>=0||k.indexOf(nt(s.title))>=0))))tgt=s})}
+    if(!tgt){skipped++;return}
+    var en=Math.round(+e.energy),tp=Math.round(+e.tempo);
+    rows.push({song:tgt,genre:cleanStr(e.genre,40),mood:cleanStr(e.mood,40),energy:(en>=1&&en<=5)?en:0,tempo:(tp>=40&&tp<=240)?tp:0,on:true});
+  });
+  return {rows:rows,skipped:skipped,summary:cleanStr(o.summary,3000)};
+}
+$('bAnaRead').onclick=function(){
+  var set=getDetail();if(!set)return;
+  var r=parseAna($('anaText').value,set);var pv=$('anaPrev');pv.innerHTML='';
+  if(!r||(!r.rows.length&&!r.summary)){note($('anaMsg'),'Could not find the JSON block. Paste the whole reply, including the part in the code fence.');anaRes=null;return}
+  anaRes=r;note($('anaMsg'),'Found '+r.rows.length+' matching songs'+(r.skipped?' ('+r.skipped+' did not match a song in this set)':'')+'. Untick any you do not want.');
+  r.rows.forEach(function(row){
+    var l=document.createElement('label');l.className='item';var c=document.createElement('input');c.type='checkbox';c.checked=true;c.onchange=function(){row.on=c.checked};
+    var t=document.createElement('span');t.className='t';var a=document.createElement('div');a.textContent=row.song.title;t.appendChild(a);
+    var p=[];if(row.genre)p.push(row.genre);if(row.mood)p.push(row.mood);if(row.energy)p.push('Energy '+row.energy);if(row.tempo)p.push(row.tempo+' BPM');
+    var b=document.createElement('div');b.className='sub';b.textContent=p.join(' · ')||'No details';t.appendChild(b);l.appendChild(c);l.appendChild(t);pv.appendChild(l);
+  });
+  if(r.summary){var l2=document.createElement('label');l2.className='item';var c2=document.createElement('input');c2.type='checkbox';c2.checked=true;c2.id='anaSum';
+    var t2=document.createElement('span');t2.className='t';t2.textContent='Save summary to this set';l2.appendChild(c2);l2.appendChild(t2);pv.appendChild(l2)}
+  var ap=btn('Apply selected',function(){
+    var cnt=0;r.rows.forEach(function(row){if(!row.on)return;var s=row.song;if(row.genre)s.genre=row.genre;if(row.mood)s.mood=row.mood;if(row.energy)s.energy=row.energy;if(row.tempo)s.tempo=row.tempo;cnt++});
+    var sc=document.getElementById('anaSum');if(sc&&sc.checked){set.summary=r.summary;set.summaryAt=Date.now()}
+    save();setViewShow('detail');renderDetail();note($('setMsg'),'Applied to '+cnt+' song'+(cnt===1?'':'s')+'.');
+  });ap.className='primary';pv.appendChild(ap);
+};
+
+/* ---------- songs tab ---------- */
+var songQ='';
+function renderSongs(){
+  var set=curSet();
+  buildAZ($('songList'),$('songLetters'),sortedSongs(),songQ,function(s){
+    var d=document.createElement('div');d.className='item';
+    var t=document.createElement('span');t.className='t';fillT(t,s);t.onclick=function(){openSong(s.id)};d.appendChild(t);
+    if(set&&set.songIds.indexOf(s.id)<0)d.appendChild(btn('+ Set',function(){set.songIds.push(s.id);save();updateNav();renderSongs()}));
+    d.appendChild(btn('Edit',function(){editSong(s.id)}));
+    return d;
+  });
+}
+$('songQ').oninput=function(){songQ=this.value;renderSongs()};
+$('bNewSong').onclick=function(){editSong(null)};
+
+/* ---------- settings tab ---------- */
+function renderSettings(){$('sizeVal').textContent=fs+' px';$('lastBk').textContent='Last backup: '+bkAgo()}
 $('bMinus').onclick=function(){setFs(fs-1)};
 $('bPlus').onclick=function(){setFs(fs+1)};
 function themeLabel(){$('bTheme').textContent=document.documentElement.classList.contains('light')?'Dark':'Light'}
@@ -481,23 +756,24 @@ function editSong(id){
   editing=id;var s=id?song(id):null;
   $('songTitle').value=s?s.title:'';$('songText').value=s?s.text:'';
   $('songCapo').value=String(s&&s.capo||0);$('songKey').value=s&&s.key||'';$('songLen').value=s&&s.len?fmt(s.len):'';$('songNote').value=s&&s.note||'';
+  $('songTempo').value=s&&s.tempo?String(s.tempo):'';$('songEnergy').value=String(s&&s.energy||0);$('songGenre').value=s&&s.genre||'';$('songMood').value=s&&s.mood||'';
   $('bDelSong').classList.toggle('hide',!s);view('edit');
 }
-$('bNewSong').onclick=function(){editSong(null)};
 $('bSaveSong').onclick=function(){
-  var t=$('songTitle').value.trim()||'Untitled',x=$('songText').value;
-  var mf={capo:parseInt($('songCapo').value,10)||0,key:$('songKey').value.trim().slice(0,8),len:parseLen($('songLen').value),note:$('songNote').value.trim().slice(0,200)};
-  if(editing){var s=song(editing);s.title=t;s.text=x;s.capo=mf.capo;s.key=mf.key;s.len=mf.len;s.note=mf.note}
-  else{var n={id:uid(),title:t,text:x,capo:mf.capo,key:mf.key,len:mf.len,note:mf.note};S.songs.push(n);editing=n.id;var set=curSet();if(set)set.songIds.push(n.id)}
+  var t=$('songTitle').value.trim()||'Untitled',x=$('songText').value,tp=parseInt($('songTempo').value,10);
+  var mf={capo:parseInt($('songCapo').value,10)||0,key:$('songKey').value.trim().slice(0,8),len:parseLen($('songLen').value),note:$('songNote').value.trim().slice(0,200),
+    tempo:(tp>=40&&tp<=240)?tp:0,energy:parseInt($('songEnergy').value,10)||0,genre:$('songGenre').value.trim().slice(0,40),mood:$('songMood').value.trim().slice(0,40)};
+  if(editing){var s=song(editing);s.title=t;s.text=x;for(var k in mf)s[k]=mf[k]}
+  else{var n={id:uid(),title:t,text:x};for(var k2 in mf)n[k2]=mf[k2];S.songs.push(n);editing=n.id;var set=curSet();if(set)set.songIds.push(n.id)}
   save();openSong(editing);
 };
-$('bCancelEdit').onclick=function(){renderLib();view('lib')};
+$('bCancelEdit').onclick=function(){openMenu()};
 $('bDelSong').onclick=function(){
   if(!editing||S.songs.length<2)return;
   S.songs=S.songs.filter(function(s){return s.id!==editing});
   S.sets.forEach(function(st){st.songIds=st.songIds.filter(function(i){return i!==editing})});
   if(S.songId===editing)S.songId=S.songs[0].id;
-  save();renderLib();view('lib');
+  save();updateNav();openMenu();
 };
 $('bPaste').onclick=function(){
   try{navigator.clipboard.readText().then(function(t){$('songText').value=t}).catch(function(){$('songText').focus()})}catch(e){$('songText').focus()}
@@ -584,11 +860,12 @@ function detect(){
 }
 function onChord(k){
   heard.textContent='Heard: '+labelOf(k);
+  if(follow==='hold')return;
   if(!C.length)return;
   if(cp>=0&&C[cp].k===k)return;
   var f=-1,j;
   for(j=cp+1;j<=cp+4&&j<C.length;j++)if(C[j].k===k){f=j;break}
-  if(f<0&&++cmiss>=3&&jumpsOn){
+  if(f<0&&++cmiss>=3&&follow==='auto'){
     for(j=cp+5;j<C.length;j++)if(C[j].k===k){f=j;break}
     if(f<0)for(j=0;j<=cp;j++)if(C[j].k===k){f=j;break}
   }
@@ -639,29 +916,44 @@ $('bLock').addEventListener('pointerdown',function(){
 $('bLock').addEventListener('click',function(){if(justUnlocked)return;if(!locked){locked=true;lockUI()}else heard.textContent='Locked. Keep holding the lock button to unlock.'});
 
 /* ---------- backup / restore ---------- */
-var pending=null;
+var DAY=864e5,pending=null;
+function lsGet(k){try{return +localStorage.getItem(k)||0}catch(e){return 0}}
+function lsSet(k,v){try{localStorage.setItem(k,String(v))}catch(e){}}
+function bkRef(){var f=lsGet('cs_first');if(!f){f=Date.now();lsSet('cs_first',f)}return Math.max(f,lsGet('cs_lastBackup'))}
+function bkDue(){return Date.now()-bkRef()>14*DAY&&Date.now()>lsGet('cs_snooze')}
+function bkAgo(){var b=lsGet('cs_lastBackup');if(!b)return 'never';var d=Math.floor((Date.now()-b)/DAY);return d<1?'today':d+' day'+(d===1?'':'s')+' ago'}
+function renderBanner(){
+  var due=bkDue();$('bMenu').classList.toggle('due',due);$('bkBanner').classList.toggle('hide',!due);
+  $('bkText').textContent='Time to back up your '+S.songs.length+' songs. Last backup: '+bkAgo()+'.';
+  $('lastBk').textContent='Last backup: '+bkAgo();
+}
 function say(t){$('backupMsg').textContent=t}
-function backupJson(){return JSON.stringify({app:'singalong',version:1,exported:new Date().toISOString(),songs:S.songs,sets:S.sets},null,1)}
-$('bExport').onclick=function(){
+function backupJson(){return JSON.stringify({app:'singalong',version:2,exported:new Date().toISOString(),songs:S.songs,sets:S.sets},null,1)}
+function doExport(){
   try{var b=new Blob([backupJson()],{type:'application/json'}),a=document.createElement('a');
     a.href=URL.createObjectURL(b);a.download='singalong-backup-'+new Date().toISOString().slice(0,10)+'.json';
     document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
-    say('Backup file created. Look in your Downloads or the Files app.')}catch(e){say('Could not create a file. Try Copy backup instead.')}
-};
+    lsSet('cs_lastBackup',Date.now());renderBanner();say('Backup file created. Look in your Downloads or the Files app.')}catch(e){say('Could not create a file. Try Copy backup instead.')}
+}
+$('bExport').onclick=doExport;
+$('bkNow').onclick=function(){doExport();showTab('settings')};
+$('bkLater').onclick=function(){lsSet('cs_snooze',Date.now()+3*DAY);renderBanner()};
 $('bCopy').onclick=function(){
-  try{navigator.clipboard.writeText(backupJson()).then(function(){say('Backup copied. Paste it into Notes or an email to keep it safe.')}).catch(function(){say('Copy was blocked by the browser.')})}catch(e){say('Copy is not available here.')}
+  try{navigator.clipboard.writeText(backupJson()).then(function(){lsSet('cs_lastBackup',Date.now());renderBanner();say('Backup copied. Paste it into Notes or an email to keep it safe.')}).catch(function(){say('Copy was blocked by the browser.')})}catch(e){say('Copy is not available here.')}
 };
 function clean(o){
   if(!o||typeof o!=='object'||!Array.isArray(o.songs))return null;
   var songs=[],ids={};
   o.songs.slice(0,2000).forEach(function(s){
     if(s&&typeof s.text==='string'){var id=(typeof s.id==='string'&&/^[\w-]{1,32}$/.test(s.id))?s.id:uid();if(ids[id])id=uid();ids[id]=1;
-      songs.push({id:id,title:String(s.title||'Untitled').slice(0,200),text:s.text.slice(0,100000),capo:Math.max(0,Math.min(12,parseInt(s.capo,10)||0)),key:String(s.key||'').slice(0,8),len:Math.max(0,Math.min(36000,parseInt(s.len,10)||0)),note:String(s.note||'').slice(0,200)})}
+      var tp=parseInt(s.tempo,10);
+      songs.push({id:id,title:String(s.title||'Untitled').slice(0,200),text:s.text.slice(0,100000),capo:Math.max(0,Math.min(12,parseInt(s.capo,10)||0)),key:String(s.key||'').slice(0,8),len:Math.max(0,Math.min(36000,parseInt(s.len,10)||0)),note:String(s.note||'').slice(0,200),
+        tempo:(tp>=40&&tp<=240)?tp:0,energy:Math.max(0,Math.min(5,parseInt(s.energy,10)||0)),genre:String(s.genre||'').slice(0,40),mood:String(s.mood||'').slice(0,40)})}
   });
   var sets=[];
   (Array.isArray(o.sets)?o.sets:[]).slice(0,500).forEach(function(t){
     if(t&&typeof t.name==='string'&&Array.isArray(t.songIds)){var id=(typeof t.id==='string'&&/^[\w-]{1,32}$/.test(t.id))?t.id:uid();
-      sets.push({id:id,name:t.name.slice(0,100),songIds:t.songIds.filter(function(i){return ids[i]})})}
+      sets.push({id:id,name:t.name.slice(0,100),songIds:t.songIds.filter(function(i){return ids[i]}),summary:String(t.summary||'').slice(0,3000),summaryAt:parseInt(t.summaryAt,10)||0})}
   });
   return songs.length?{songs:songs,sets:sets}:null;
 }
@@ -680,7 +972,7 @@ $('bRestoreClip').onclick=function(){
   try{navigator.clipboard.readText().then(offer).catch(function(){say('Clipboard access was blocked. Use Restore: file.')})}catch(e){say('Clipboard is not available here.')}
 };
 $('bNoRestore').onclick=function(){pending=null;$('restoreBox').classList.add('hide');say('Restore cancelled.')};
-function finishRestore(msg){pending=null;$('restoreBox').classList.add('hide');save();renderLib();updateNav();say(msg)}
+function finishRestore(msg){pending=null;$('restoreBox').classList.add('hide');save();updateNav();say(msg)}
 $('bReplace').onclick=function(){
   if(!pending)return;S.songs=pending.songs;S.sets=pending.sets;S.setId=null;S.songId=S.songs[0].id;
   finishRestore('Restored '+S.songs.length+' songs.');
@@ -696,11 +988,15 @@ $('bMerge').onclick=function(){
 var rt;function later(){clearTimeout(rt);rt=setTimeout(relayout,150)}
 window.addEventListener('resize',later);
 if(window.visualViewport)window.visualViewport.addEventListener('resize',later);
-(function(){var sel=$('songCapo');for(var i=0;i<=12;i++){var o=document.createElement('option');o.value=i;o.textContent=i?'Capo '+i:'No capo';sel.appendChild(o)}})();
-setBtn($('bMenu'),'menu');setBtn($('bPrev'),'skipb');setBtn($('bNext'),'skipf','Next');setBtn($('bBack'),'back','Back to sheet');
+(function(){
+  var sel=$('songCapo');for(var i=0;i<=12;i++){var o=document.createElement('option');o.value=i;o.textContent=i?'Capo '+i:'No capo';sel.appendChild(o)}
+  var en=$('songEnergy'),names=['Energy','1 calm','2','3','4','5 high'];for(var j=0;j<=5;j++){var e=document.createElement('option');e.value=j;e.textContent=names[j];en.appendChild(e)}
+})();
+setBtn($('bMenu'),'menu');setBtn($('bPrev'),'skipb');setBtn($('bNext'),'skipf','Next');setBtn($('bBack'),'back','Back to sheet');setBtn($('bAllSets'),'back','All sets');
 /*INIT*/
-load();themeLabel();jumpLabel();lockUI();setMode(mode);openSong(S.songId);
+load();bkRef();themeLabel();jumpLabel();lockUI();setMode(mode);openSong(S.songId);renderBanner();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(relayout);
+
 })();
 </script>
 </body>
