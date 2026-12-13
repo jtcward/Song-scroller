@@ -535,12 +535,20 @@ $('jump').onclick=function(e){if(e.target===this)this.classList.add('hide')};
 function scrollToEl(el,instant){sheet.scrollTo({top:Math.max(0,el.offsetTop-sheet.clientHeight*0.28),behavior:instant?'auto':'smooth'})}
 var arrW=0,moveAt=0,weakI=-1,weakN=0,farI=-1,farT=0,farBase=0,manualAt=0,lastTotal=0,moveBase=0,follow='auto';
 function nowMs(){return Date.now()}
+function topPad(){
+  /* space taken by the glass top bar, plus the cue banner when it is showing */
+  var sr=sheet.getBoundingClientRect(),pad=$('strip').getBoundingClientRect().bottom-sr.top+10,cu=$('cue');
+  if(!cu.classList.contains('hide'))pad=Math.max(pad,cu.getBoundingClientRect().bottom-sr.top+8);
+  return pad;
+}
 function lookScroll(i,instant){
-  var o=L[i],n=L[i+1],hgt=sheet.clientHeight,top=o.el.offsetTop-hgt*0.28;
+  var o=L[i],n=L[i+1],hgt=sheet.clientHeight,pad=topPad(),anchor=o.el,pv=o.el.previousElementSibling;
+  /* keep a section label such as [Verse 2] with the first line under it */
+  if(pv&&pv.classList.contains('sec')&&o.el.offsetTop-pv.offsetTop<90)anchor=pv;
+  var top=anchor.offsetTop-pad;
   if(n&&n.gap&&n.si===o.si){
     var b=(L[i+2]&&L[i+2].si===o.si)?L[i+2].el:n.el,span=b.offsetTop+b.offsetHeight-o.el.offsetTop;
-    if(span<=hgt*0.82)top=o.el.offsetTop-hgt*0.08;
-    else{var f=n.gap.els[0].el;top=f.offsetTop-hgt*0.18}
+    if(span>hgt-pad-110){var f=n.gap.els[0].el;top=f.offsetTop-pad}
   }
   sheet.scrollTo({top:Math.max(0,top),behavior:instant?'auto':'smooth'});
 }
@@ -554,7 +562,7 @@ function goTo(i,instant){
   if(i<0||i>=L.length)return;
   cur=i;farI=-1;weakI=-1;weakN=0;var o=L[i];setHl([o.el]);
   if(o.si!==curSi)setStrip(o.si);
-  lookScroll(i,instant);updateChip();updateCue();
+  updateCue();lookScroll(i,instant);updateChip();
   moveBase=lastTotal;moveAt=nowMs();arrW=0;
   if(instant){manualAt=nowMs();for(var q=0;q<C.length;q++)if(C[q].el===o.el){cp=q-1;break}}
 }
