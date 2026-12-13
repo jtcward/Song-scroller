@@ -340,6 +340,21 @@ var NOTE=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 function keyOf(tok){var m=/^([A-G])([#b]?)(.*)$/.exec(tok);if(!m)return null;var r=NOTE.indexOf(m[1]);if(m[2]==='#')r=(r+1)%12;else if(m[2]==='b')r=(r+11)%12;return r*2+(/^(m(?!aj)|min|dim)/.test(m[3])?1:0)}
 function labelOf(k){return NOTE[k>>1]+((k&1)?'m':'')}
 
+/* remove page markers left behind when copying from a PDF */
+function cleanText(t){
+  t=String(t||'').replace(/\r/g,'').replace(/\f/g,'\n');
+  var out=[];
+  t.split('\n').forEach(function(line){
+    var s=line.trim();
+    if(/^[\[(\-–—\s]*(page|pg\.?|p\.)\s*\d{1,3}\s*(\/|of|\\)\s*\d{1,3}[\])\-–—\s]*$/i.test(s))return;
+    if(/^[\[(\-–—\s]*(page|pg\.?)\s*\d{1,3}[\])\-–—\s]*$/i.test(s))return;
+    if(/^\d{1,2}\s*\/\s*\d{1,2}$/.test(s))return;
+    if(/^[\-–—]\s*\d{1,3}\s*[\-–—]$/.test(s))return;
+    out.push(line.replace(/\s*[\[(]?\b(?:page|pg\.?)\s*\d{1,3}\s*(?:\/|of)\s*\d{1,3}[\])]?\s*$/i,''));
+  });
+  return out.join('\n').replace(/\n{4,}/g,'\n\n\n');
+}
+
 /* ---------- sheet: fixed text size, chord-aware wrapping ---------- */
 var L=[],C=[],cur=-1,cp=-1,cmiss=0,fs=20,cols=30,hl=[],chipList=[];
 try{var sf=parseInt(localStorage.getItem('cs_fs'),10);if(sf>=14&&sf<=34)fs=sf}catch(e){}
@@ -387,7 +402,7 @@ function render(songs,notes){
       if(sg.note){var n0=document.createElement('span');n0.className='pill';n0.textContent=sg.note;mt.appendChild(n0)}
       inner.appendChild(mt);
     }
-    var text=String(sg.text||'').replace(/\[\/?(ch|tab)\]/gi,'').replace(/\r/g,'').replace(/\t/g,'    ');
+    var text=cleanText(sg.text).replace(/\[\/?(ch|tab)\]/gi,'').replace(/\r/g,'').replace(/\t/g,'    ');
     var lines=text.split('\n'),i=0;
     function capFor(items,intro){
       var k=-1;for(var q=0;q<items.length;q++)if(items[q].kind!=='sec'){k=q;break}
@@ -1043,7 +1058,7 @@ function editSong(id){
   $('bDelSong').classList.toggle('hide',!s);view('edit');
 }
 $('bSaveSong').onclick=function(){
-  var t=$('songTitle').value.trim()||'Untitled',x=$('songText').value,tp=parseInt($('songTempo').value,10);
+  var t=$('songTitle').value.trim()||'Untitled',x=cleanText($('songText').value),tp=parseInt($('songTempo').value,10);
   var mf={capo:parseInt($('songCapo').value,10)||0,key:$('songKey').value.trim().slice(0,8),len:parseLen($('songLen').value),note:$('songNote').value.trim().slice(0,200),
     tempo:(tp>=40&&tp<=240)?tp:0,energy:parseInt($('songEnergy').value,10)||0,genre:$('songGenre').value.trim().slice(0,40),artist:$('songArtist').value.trim().slice(0,60),mood:$('songMood').value.trim().slice(0,40)};
   if(editing){var s=song(editing);s.title=t;s.text=x;for(var k in mf)s[k]=mf[k]}
@@ -1059,7 +1074,7 @@ $('bDelSong').onclick=function(){
   save();updateNav();openMenu('songs');
 };
 $('bPaste').onclick=function(){
-  try{navigator.clipboard.readText().then(function(t){$('songText').value=t}).catch(function(){$('songText').focus()})}catch(e){$('songText').focus()}
+  try{navigator.clipboard.readText().then(function(t){$('songText').value=cleanText(t)}).catch(function(){$('songText').focus()})}catch(e){$('songText').focus()}
 };
 
 /* ---------- listening: voice, chords, or timed scroll ---------- */
