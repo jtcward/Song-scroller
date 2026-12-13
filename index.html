@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <title>Sing-Along Scroller</title>
 <meta name="claude:search" content="A stage-ready chord and lyric sheet viewer for singers and guitarists. Build set lists, then the sheet follows your voice or your guitar chords, or scrolls at a set speed. Large fixed text, mint on black, lock mode and jump chips for live performance on a phone stand.">
-<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAD2klEQVR4Xu3dTY6cQBBEYdry+XwiL32iuaC9QGohj4BKuqoyMup9a8sN9OuA+bG8bQAAAAAAAAAAAAAAAAAAAAAAAEB/r/5/ZSm//35dH++f169SJ9TTinHcBnFmtVDWiuNxFkfrJLJKHF2yWC0R/zi6Z7FOIj96PsDoGVrGtg3/+3M5xzG6jN2cV0nheVtJecP8HlQNlyOlDMsJcYsjqwzLW4xbHOjIKo7c2fAbD584FMow68MkDp0ynPowiQMjOMShNhs24+EQBwYpH4fmbHiMR/k4ME7tOJRnw2A8aseBoYgDp4gDjnHoP3BUf+xgOeC4HBiN5QDLgTiWAywH4lgOsByIYznAciCO5QDLgTiWAywH4lgOsByIYznAciCO5QDLgTiWAywH4lgOsByIYznAciCO5QDLgTiWAywH4lgOsByIYznAciCu8HJU+W+zqhznd4XjwGjEAZ45EFd7OfRv5/pHeKF2HBiqfBzKH03lY2tRPg6M4xCH5gdU86hCHOLAICZxqH1M1Y7nGZM4tk3o/fAoY9uM4hDpw6YMtzjQl89tZZf7wc199e7c4kjsw6yMbdte3XPTMe3/+fLLYme4HG9z3rM5r5IibTkuPtZ9L/fQ/Zh2qH1fqNHPxj9X135ZuyeS8m5N5h/H8auYLomskMVulTi6JLJOFivGcUxkd7slqwVxpPhAmvi9ikTXmaY0mvalbMrZFpV1rdLigD7iwCnROG6fE81onm9mHFm30loSr1JmHNc0P0wjyJ6pbhxIlxzH9WbKfqQ6Evz2xltyHFCWH8fK46E8GzV+2cf15qJ/XvnLseZPUm4lfgVb7JlD/0MWVeKMJJajZTxKXM1Gt+eiMBtazxy3V+T2mpZwexa312EaleVodHtlxdU6/rRf9jnTePl0Pl6NKp6X3HI0vuuN11pE49E2nvs0cnG0PJzuGq94usbjVCtD+p9DNl7T9pjmq34Kcs8cR+0XVy2Rukd+JB3Hg3tH+jiHslBr+j/qcTzoI+uKR7PIOs52BeJ41sduwpA8aGLasX2oRhy7x29D9zdD50iGqhTH530chUblwxoev26uYnF0mZAsoRwVKH4T7Fa5qzzn6ae7ksvx1nHtx6mY8q52HOJ3mbpZ+MQhmEj1LNziULjXeDTx5nBbOTPticSsiSXiOOoeimsQR87LcS2UywopfLduHC3PKGs28Vbym2CYgzhwijhAHIhjOcByII7lAMuBOJYDLAfiWA6wHIhjOcByIM7kR/ahX86Yw+DH/dxWwG0FcSwHWA7EsRxgORDHcoDlAAAAAAAAAAAAAAAAKOIf8Y4DF4kcdGwAAAAASUVORK5CYII=">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
-:root{--bg:#000;--fg:#f2f4f7;--dim:#8b93a1;--accent:#7cffb2;--chord:#7cffb2;--on:#001a0d;--bar:#101317;--line:#2a2f37;--hl:#0a1f14;--r:8px;--grad:linear-gradient(135deg,#8dffb8,#35dcd0)}
-:root.light{--bg:#fff;--fg:#14171c;--dim:#5b6472;--accent:#0b7a4b;--chord:#0b7a4b;--on:#fff;--bar:#f2f4f7;--line:#d0d5dd;--hl:#e3f5ec;--grad:linear-gradient(135deg,#0b7a4b,#0a7f86)}
+:root{--bg:#000;--fg:#f2f4f7;--dim:#8b93a1;--accent:#7cffb2;--chord:#7cffb2;--on:#001a0d;--bar:#101317;--line:#2a2f37;--hl:#0a1f14;--r:8px;--grad:linear-gradient(135deg,#8dffb8,#35dcd0);--glass:rgba(16,19,23,.38);--glass-line:rgba(255,255,255,.1)}
+:root.light{--bg:#fff;--fg:#14171c;--dim:#5b6472;--accent:#0b7a4b;--chord:#0b7a4b;--on:#fff;--bar:#f2f4f7;--line:#d0d5dd;--hl:#e3f5ec;--grad:linear-gradient(135deg,#0b7a4b,#0a7f86);--glass:rgba(242,244,247,.46);--glass-line:rgba(0,0,0,.1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,system-ui,sans-serif;overscroll-behavior:none}
 body{display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top);touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -43,27 +43,30 @@ button:disabled{opacity:.35}
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-scroll" viewBox="0 0 24 24"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></symbol>
 </svg>
 
 <style>
-#live{height:3px;background:var(--line);flex:0 0 auto}
+#live{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;height:3px;background:transparent;z-index:7}
 #live.lv{background:var(--grad);animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.45}}
-#strip{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bar);border-bottom:1px solid var(--line)}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--glass-line)}
+#strip{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:8px;right:8px;height:48px;z-index:5;border-radius:16px;display:flex;align-items:center;gap:6px;padding:0 6px}
+#strip button{border:0;background:transparent}
+#bMenu{flex:0 0 40px;min-width:40px;min-height:40px;padding:0}
 #who{flex:1;min-width:0}
 #sTitle{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sNext{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sRight{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
-</style>
-<div id="live"></div>
-<div id="strip">
-  <button id="bMenu" aria-label="Back to library and setlists"></button>
-  <div id="who"><div id="sTitle"></div><div id="sNext"></div></div>
-  <div id="sRight"><span id="sCapo" class="pill capo hide"></span><button id="pos" class="hide" aria-label="Jump to a song in this set"></button></div>
-</div>
-
-<style>
-#chips{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;background:var(--bar);border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}
+#sRight{display:flex;align-items:center;gap:6px;font-size:13px}
+#secBtn{min-height:34px;min-width:0;padding:0 8px 0 10px;gap:4px;font-size:13px;border:1px solid var(--glass-line)!important;max-width:128px;white-space:nowrap}
+#secBtn span{overflow:hidden;text-overflow:ellipsis}
+#secBtn .ic{width:16px;height:16px}
+#jump{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:20}
+#jumpBox{width:100%;max-height:70dvh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+#jumpBox .sk{margin:0}
+#chips{display:flex;flex-wrap:wrap;gap:8px}
+#jumpSet{display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--dim)}
+#sNext{color:var(--dim);font-size:13px}
 .chip{flex:0 0 auto;min-height:40px;padding:0 14px;font-size:14px}
 .chip.act{background:var(--grad);color:var(--on);border-color:transparent;font-weight:700}
 .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-family:-apple-system,system-ui,sans-serif;margin:0 0 .7em;white-space:normal}
@@ -72,8 +75,19 @@ button:disabled{opacity:.35}
 .pill .ic{width:1.3em;height:1.3em}
 .sub{font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis}
 </style>
-<div id="chips" class="hide"></div>
-<button id="cue" class="hide"></button>
+<div id="live"></div>
+<div id="strip" class="glass">
+  <button id="bMenu" aria-label="Home: library and setlists"></button>
+  <div id="who"><div id="sTitle"></div></div>
+  <div id="sRight"><span id="sCapo" class="pill capo hide"></span><button id="secBtn" class="hide" aria-label="Jump to a section"></button></div>
+</div>
+<div id="jump" class="hide"><div id="jumpBox" class="glass">
+  <div class="sk">Jump to a section</div>
+  <div id="chips" class="hide"></div>
+  <div id="jumpSet"><div class="sk">Set list</div><div><span id="pos"></span></div><div id="sNext"></div><button id="bSetList">Songs in this set</button></div>
+  <button id="jumpClose">Close</button>
+</div></div>
+<button id="cue" class="hide glass"></button>
 
 <style>
 #sheet{flex:1;overflow-y:auto;overflow-x:auto;position:relative;-webkit-overflow-scrolling:touch;padding:0 12px}
@@ -94,43 +108,56 @@ button:disabled{opacity:.35}
 <main id="sheet"><div id="inner"></div></main>
 
 <style>
-#dock{background:var(--bar);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
-#heardRow{display:flex;gap:8px;align-items:center}
-#heard{flex:1;min-width:0;min-height:2.7em;max-height:2.7em;line-height:1.35;font-size:13px;color:var(--dim);white-space:pre-line;overflow:hidden}
-#bJump{flex:0 0 auto;min-height:40px;font-size:13px;padding:0 10px}
 .seg{min-height:44px;padding:0 10px;font-size:15px}
-#mainRow button{min-height:56px}
-#bLock,#bPrev{flex:0 0 56px;padding:0}
-#bNext{flex:0 0 auto;padding:0 14px}
-#bMic{flex:1;font-size:17px}
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:0 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#dock>*{pointer-events:auto}
+#heard{align-self:center;max-width:100%;pointer-events:none;font-size:12px;line-height:1.3;color:var(--fg);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 10px;border-radius:10px;background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#heard:empty{display:none}
+#bar{height:64px;border-radius:22px;display:flex;align-items:center;justify-content:space-around;padding:0 6px}
+#bar button{border:0;background:transparent;min-width:48px;min-height:48px;padding:0;flex:0 0 52px;border-radius:14px}
+#bar button .ic{width:26px;height:26px}
+#bar button.primary{background:var(--grad);color:var(--on)}
+#bar button.on{background:transparent;border:2px solid var(--accent);color:var(--accent)}
+#bMic{flex:0 0 60px!important;min-height:52px!important;width:60px}
+#bHold{display:none}
+#dock.slim #bHold{display:inline-flex}
+#dock.slim #bPrev{display:none}
+#modePop{border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px}
+#modePop .lab{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}
+#modePop .seg{background:transparent}
+#modePop .seg.act{background:var(--grad)}
 #speedRow{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
 #speed{flex:1;height:32px;-webkit-appearance:none;appearance:none;background:transparent;margin:0}
 #speed::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:var(--line)}
 #speed::-moz-range-track{height:6px;border-radius:999px;background:var(--line)}
 #speed::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:var(--grad);border:0}
 #speed::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--grad);border:0}
-body.locked #dock button:not(#bLock),body.locked #bMenu,body.locked #chips{pointer-events:none;opacity:.35}
+body.locked #bar button:not(#bLock),body.locked #strip button,body.locked #cue{pointer-events:none;opacity:.35}
 body.locked #sheet{overflow-y:hidden}
 </style>
 <div id="dock">
-  <div id="heardRow"><div id="heard"></div><button id="bJump">Jumps: Auto</button></div>
-  <div id="speedRow" class="hide"><span>Slow</span><input id="speed" type="range" min="5" max="90" value="22" aria-label="Scroll speed"><span>Fast</span></div>
-  <div class="row" id="modes"><button id="mVoice" class="seg act">Voice</button><button id="mChords" class="seg">Chords</button><button id="mScroll" class="seg">Scroll</button></div>
-  <div class="row" id="mainRow">
-    <button id="bLock" aria-label="Lock screen controls"></button>
+  <div id="heard"></div>
+  <div id="modePop" class="glass hide">
+    <div class="lab">Follow by</div>
+    <div class="row"><button id="mVoice" class="seg act">Voice</button><button id="mChords" class="seg">Chords</button><button id="mScroll" class="seg">Scroll</button></div>
+    <div id="speedRow" class="hide"><span>Slow</span><input id="speed" type="range" min="5" max="90" value="22" aria-label="Scroll speed"><span>Fast</span></div>
+    <div class="lab">Sensitivity</div>
+    <div class="row"><button id="fNormal" class="seg act">Normal</button><button id="fStrict" class="seg">Strict</button></div>
+  </div>
+  <div id="bar" class="glass">
+    <button id="bMode" aria-label="Follow mode and sensitivity"></button>
     <button id="bPrev" aria-label="Previous song"></button>
     <button id="bHold" aria-label="Hold position"></button>
-    <button id="bMic" class="primary"></button>
+    <button id="bMic" class="primary" aria-label="Start"></button>
     <button id="bNext" aria-label="Next song"></button>
+    <button id="bLock" aria-label="Lock screen controls"></button>
   </div>
 </div>
 
 <style>
-#pos{min-height:36px;min-width:0;padding:0 10px;font-size:13px;color:var(--dim)}
 #bMenu{position:relative}
 #bMenu.due::after{content:"";position:absolute;top:7px;right:7px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
-body.locked #pos{pointer-events:none;opacity:.35}
 #quick{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;z-index:20}
 #quickBox{width:100%;max-height:75dvh;overflow:auto;background:var(--bar);border-top:1px solid var(--line);border-radius:var(--r) var(--r) 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 #quickTitle{font-weight:700;padding:2px 4px}
@@ -201,6 +228,29 @@ body.locked #pos{pointer-events:none;opacity:.35}
 .medbox button{min-height:40px;min-width:40px;padding:0 10px}
 .tn{font-size:14px!important;padding:6px 12px!important;border-style:dashed!important}
 #medBar{border:1px solid var(--accent);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:8px}
+</style>
+<style>
+#sheet{padding:0 12px}
+#inner{padding:66px 0 55vh}
+#cue{position:fixed;top:calc(env(safe-area-inset-top,0px) + 60px);left:8px;right:8px;width:auto;z-index:4;border-radius:14px;border:1px solid var(--accent);min-height:44px;padding:6px 14px}
+</style>
+<style>
+:root{--card:rgba(255,255,255,.04)}
+:root.light{--card:rgba(0,0,0,.03)}
+.panel{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+#edit.panel{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#nav{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;border-radius:22px;padding:4px;gap:2px;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--glass-line)}
+#nav button{min-height:56px;border-radius:18px}
+#nav button.act{background:var(--card)}
+#nav button small{display:none}
+.stick{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--glass-line)}
+.item,.statbox,.banner{background:var(--card);border-color:var(--glass-line)}
+.item.now{border-color:var(--accent)}
+.medbox{background:var(--card)}
+#quickBox,#jumpBox{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--glass-line);border-radius:20px 20px 0 0}
+#editBar{position:sticky;bottom:0;margin:0 -6px;padding:8px;border-radius:20px;display:flex;gap:8px;z-index:3}
+#editBar>*{flex:1}
+.panel input[type=text],.panel input[type=search],.panel textarea,.panel select{background:var(--card);border-color:var(--glass-line)}
 </style>
 <div id="quick" class="hide"><div id="quickBox"><div id="quickTitle"></div><div id="quickList"></div><button id="quickClose">Close</button></div></div>
 
@@ -284,8 +334,8 @@ body.locked #pos{pointer-events:none;opacity:.35}
   <div class="row"><input id="songGenre" type="text" placeholder="Genre" autocomplete="off"><input id="songMood" type="text" placeholder="Mood" autocomplete="off"></div>
   <input id="songNote" type="text" placeholder="Note (tuning, reminder)" autocomplete="off">
   <textarea id="songText" placeholder="Paste chords and lyrics here" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
-  <div class="row"><button id="bPaste">Paste</button><button id="bSaveSong" class="primary">Save</button></div>
-  <div class="row"><button id="bCancelEdit">Cancel</button><button id="bDelSong">Delete song</button></div>
+  <button id="bDelSong">Delete song</button>
+  <div id="editBar" class="glass"><button id="bCancelEdit">Cancel</button><button id="bPaste">Paste</button><button id="bSaveSong" class="primary">Save</button></div>
 </section>
 
 <nav id="nav" class="hide" aria-label="Main">
@@ -447,10 +497,11 @@ function render(songs,notes){
   secs.forEach(function(s,x){s.has=secs[x+1]?secs[x+1].n>s.n:s.n<L.length});
   if(secs.length>=2)secs.forEach(function(s){
     var b=document.createElement('button');b.className='chip';b.textContent=s.name;
-    b.onclick=function(){if(s.has)goTo(s.n,true);scrollToEl(s.el,true)};
+    b.onclick=function(){if(s.has)goTo(s.n,true);scrollToEl(s.el,true);$('jump').classList.add('hide')};
     box.appendChild(b);chipList.push({n:s.has?s.n:-1,b:b});
   });
   box.dataset.has=chipList.length?'1':'';
+  updateChip();
   $('chips').classList.toggle('hide',!chipList.length||isHidden());
   updateCue();
 }
@@ -469,8 +520,18 @@ function isHidden(){return $('sheet').classList.contains('hide')}
 function updateChip(){
   var act=-1;chipList.forEach(function(c,i){if(c.n>=0&&c.n<=cur)act=i});
   chipList.forEach(function(c,i){c.b.classList.toggle('act',i===act)});
-  if(act>=0){var b=chipList[act].b,bx=$('chips');bx.scrollLeft=b.offsetLeft-bx.clientWidth/2+b.offsetWidth/2}
+  updateSecBtn(act);
 }
+function updateSecBtn(act){
+  var b=$('secBtn'),name='';
+  if(chipList.length)name=chipList[act>=0?act:0].b.textContent;
+  else if(curSet())name=$('pos').textContent||'Set';
+  if(!name||isHidden()){b.classList.add('hide');return}
+  b.innerHTML='';var s=document.createElement('span');s.textContent=name;b.appendChild(s);b.insertAdjacentHTML('beforeend',ic('down'));b.classList.remove('hide');
+}
+function openJump(){updateChip();$('jump').classList.remove('hide')}
+$('secBtn').onclick=openJump;$('jumpClose').onclick=function(){$('jump').classList.add('hide')};
+$('jump').onclick=function(e){if(e.target===this)this.classList.add('hide')};
 function scrollToEl(el,instant){sheet.scrollTo({top:Math.max(0,el.offsetTop-sheet.clientHeight*0.28),behavior:instant?'auto':'smooth'})}
 var arrW=0,moveAt=0,weakI=-1,weakN=0,farI=-1,farT=0,farBase=0,manualAt=0,lastTotal=0,moveBase=0,follow='auto';
 function nowMs(){return Date.now()}
@@ -541,11 +602,11 @@ function lineScore(tail,words){
 }
 try{var fm=localStorage.getItem('cs_jumps');if(fm==='off')follow=fm}catch(e){}
 var prevFollow='auto';
-function jumpLabel(){$('bJump').textContent=follow==='auto'?'Follow: Normal':follow==='off'?'Follow: Strict':'Hold';
-  var hb=$('bHold');setBtn(hb,follow==='hold'?'play':'pause',follow==='hold'?'Resume':'Hold');hb.className=follow==='hold'?'on':''}
+function jumpLabel(){var f=follow==='hold'?prevFollow:follow;$('fNormal').classList.toggle('act',f!=='off');$('fStrict').classList.toggle('act',f==='off');
+  var hb=$('bHold');setBtn(hb,'pause');hb.className=follow==='hold'?'on':'';hb.setAttribute('aria-label',follow==='hold'?'Resume following':'Hold position')}
 function setFollow(f){follow=f;farI=-1;jumpLabel();if(f==='hold')heard.textContent='Held. The sheet will not move on its own. Tap a line to move.';else if(listening)heard.textContent='Listening…';try{localStorage.setItem('cs_jumps',f==='hold'?'auto':f)}catch(e){}}
 $('bHold').onclick=function(){if(follow==='hold')setFollow(prevFollow==='hold'?'auto':prevFollow);else{prevFollow=follow;setFollow('hold')}};
-$('bJump').onclick=function(){setFollow(follow==='auto'?'off':follow==='off'?'hold':'auto')};
+$('fNormal').onclick=function(){setFollow('auto')};$('fStrict').onclick=function(){setFollow('off')};
 function process(text){
   var all=norm(text),total=all.length;
   var tail=content(all.slice(-10)).slice(-8);
@@ -643,7 +704,7 @@ function view(v){
   $('chips').classList.toggle('hide',!st||!$('chips').dataset.has);
   $('lib').classList.toggle('show',v==='lib');$('edit').classList.toggle('show',v==='edit');
   $('nav').classList.toggle('hide',v!=='lib');
-  if(!st){$('quick').classList.add('hide');$('cue').classList.add('hide')}else updateCue();
+  if(!st){$('quick').classList.add('hide');$('cue').classList.add('hide');$('jump').classList.add('hide');$('modePop').classList.add('hide')}else updateCue();
 }
 function openSong(id){
   var s=song(id);if(!s)return;
@@ -664,7 +725,7 @@ function updateNav(){
   var set=curSet(),us=set?unitsOf(set):[],i=set?unitIdx(set):-1;
   $('bPrev').disabled=!(set&&i>0);$('bNext').disabled=!(set&&i>=0&&i<us.length-1);
   var p=$('pos');p.textContent=(set&&i>=0)?(i+1)+' / '+us.length:'';p.classList.toggle('hide',!(set&&i>=0));
-  $('sNext').textContent=nextText();
+  $('sNext').textContent=nextText();updateChip();
 }
 function step(d){var set=curSet();if(!set)return;var us=unitsOf(set),i=unitIdx(set)+d;if(i>=0&&i<us.length)openSong(us[i].ids[0])}
 $('bPrev').onclick=function(){step(-1)};$('bNext').onclick=function(){step(1)};
@@ -681,7 +742,7 @@ function openQuick(){
   $('quick').classList.remove('hide');
   var now=ql.querySelector('.now');if(now)now.scrollIntoView({block:'center'});
 }
-$('pos').onclick=openQuick;
+$('bSetList').onclick=function(){$('jump').classList.add('hide');openQuick()};
 $('quickClose').onclick=function(){$('quick').classList.add('hide')};
 $('quick').onclick=function(e){if(e.target===this)this.classList.add('hide')};
 
@@ -1084,8 +1145,9 @@ var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 try{if(window.claude&&claude.use)claude.use('dictation').then(function(d){dict=d}).catch(function(){})}catch(e){}
 function idleText(){return mode==='voice'?'Tap Start and begin singing.':mode==='chords'?'Tap Start and strum. It follows the chords on the sheet.':'Tap Start to scroll at the speed below.'}
 function micUI(){
-  var b=$('bMic');b.className=listening?'on':'primary';
-  setBtn(b,listening?'stop':(mode==='voice'?'mic':mode==='chords'?'pick':'play'),listening?'Stop':'Start');
+  var b=$('bMic');b.className='primary';
+  setBtn(b,listening?'stop':'play');b.setAttribute('aria-label',listening?'Stop':'Start');
+  setBtn($('bMode'),mode==='voice'?'mic':mode==='chords'?'pick':'scroll');
   $('live').classList.toggle('lv',listening);$('dock').classList.toggle('slim',listening);if(!listening&&follow==='hold'){follow=prevFollow==='hold'?'auto':prevFollow;jumpLabel()}
 }
 function setMic(on){listening=on;micUI()}
@@ -1099,6 +1161,8 @@ function setMode(m){
 $('mVoice').onclick=function(){setMode('voice')};
 $('mChords').onclick=function(){setMode('chords')};
 $('mScroll').onclick=function(){setMode('scroll')};
+$('bMode').onclick=function(){$('modePop').classList.toggle('hide')};
+document.addEventListener('pointerdown',function(e){var p=$('modePop');if(!p.classList.contains('hide')&&!p.contains(e.target)&&!$('bMode').contains(e.target))p.classList.add('hide')});
 var wl=null;
 function wakeLock(){try{if(navigator.wakeLock&&!wl)navigator.wakeLock.request('screen').then(function(s){wl=s;s.addEventListener('release',function(){wl=null})}).catch(function(){})}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')wakeLock()});
@@ -1205,7 +1269,7 @@ $('bMic').addEventListener('click',function(){
 /* ---------- lock: hold to unlock ---------- */
 var locked=false,holdT=null,justUnlocked=false;
 function lockUI(){document.body.classList.toggle('locked',locked);setBtn($('bLock'),locked?'lock':'unlock');$('bLock').className=locked?'on':'';
-  if(locked)heard.textContent='Locked. Hold the lock button to unlock.'}
+  if(locked){$('modePop').classList.add('hide');heard.textContent='Locked. Hold the lock button to unlock.'}}
 $('bLock').addEventListener('pointerdown',function(){
   if(!locked)return;
   holdT=setTimeout(function(){locked=false;justUnlocked=true;lockUI();heard.textContent=idleText();setTimeout(function(){justUnlocked=false},400)},600);
@@ -1296,9 +1360,9 @@ if(window.visualViewport)window.visualViewport.addEventListener('resize',later);
   var sel=$('songCapo');for(var i=0;i<=12;i++){var o=document.createElement('option');o.value=i;o.textContent=i?'Capo '+i:'No capo';sel.appendChild(o)}
   var en=$('songEnergy'),names=['Energy','1 calm','2','3','4','5 high'];for(var j=0;j<=5;j++){var e=document.createElement('option');e.value=j;e.textContent=names[j];en.appendChild(e)}
 })();
-setBtn($('bMenu'),'lib');setBtn($('gearSets'),'gear');setBtn($('gearSongs'),'gear');setBtn($('bSetBack'),'back');setBtn($('bMedley'),'link','Build medley');
+setBtn($('bMenu'),'home');setBtn($('gearSets'),'gear');setBtn($('gearSongs'),'gear');setBtn($('bSetBack'),'back');setBtn($('bMedley'),'link','Build medley');
 [['nLib','lib'],['nSets','sets'],['nPerf','mic']].forEach(function(p){$(p[0]).querySelector('.ni').innerHTML=ic(p[1])});
-setBtn($('bPrev'),'skipb');setBtn($('bNext'),'skipf','Next');setBtn($('bAllSets'),'back','All sets');
+setBtn($('bPrev'),'skipb');setBtn($('bNext'),'skipf');setBtn($('bAllSets'),'back','All sets');
 /*INIT*/
 load();bkRef();themeLabel();jumpLabel();lockUI();setMode(mode);openSong(S.songId);renderBanner();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(relayout);
