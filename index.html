@@ -571,6 +571,7 @@ function render(songs,notes){
     var og=capFor(pend,false);if(og&&seenLyric){og.label=og.sec?og.label:'Outro';markInstr(og)}
     if(med&&notes&&notes[sg.id]&&si<songs.length-1)inner.appendChild(row('trans','Transition: '+notes[sg.id]));
   });
+  (function(){var m={},k=0,prev=null;L.forEach(function(o){if(o.sec!==prev){prev=o.sec;if(!(prev in m))m[prev]=k++}o.sec=m[prev]})})();
   var box=$('chips');box.innerHTML='';chipList=[];
   secs.forEach(function(s,x){s.has=secs[x+1]?secs[x+1].n>s.n:s.n<L.length});
   if(secs.length>=2)secs.forEach(function(s){
@@ -713,7 +714,7 @@ function process(text){
   var all=norm(text),total=all.length;
   var tail=content(all.slice(-10)).slice(-8);
   if(!tail.length||!L.length)return;
-  if(total<lastTotal-2)moveBase=0;
+  if(total<lastTotal-2){if(cur>=0)arrW+=Math.max(0,lastTotal-moveBase);moveBase=0}
   lastTotal=total;
   if(follow==='hold'){heard.textContent='Held. Heard: '+tail.join(' ');return}
   /* Forward only. The position never moves backward by itself, and never skips a section.
@@ -733,9 +734,11 @@ function process(text){
     if(j<=cur)return true;
     if(L[j].sec>secLim)return false;
     if(cur<0)return true;
-    if(now-moveAt<cd)return false;
+    var gapped=j===cur+1&&L[j].gap;
+    if(now-moveAt<(gapped?Math.min(cd,500):cd))return false;
     var sim=lineScore(L[j].words,L[cur].words).score;
     var need=sim>=0.85?nwCur+1:sim>=0.5?Math.ceil(nwCur*0.9):Math.ceil(nwCur*(strict?0.7:0.6));
+    if(gapped)need=Math.min(need,Math.ceil(nwCur*0.5));
     return heardCur>=need;
   }
   function strong(s,n,sumMin,scMin){return s.sum>=Math.min(sumMin,0.8*n)&&s.score>=scMin}
