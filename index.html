@@ -1241,7 +1241,7 @@ $('bSaveSong').onclick=function(){
   var mf={capo:parseInt($('songCapo').value,10)||0,key:$('songKey').value.trim().slice(0,8),len:parseLen($('songLen').value),note:$('songNote').value.trim().slice(0,200),
     tempo:(tp>=40&&tp<=240)?tp:0,energy:parseInt($('songEnergy').value,10)||0,genre:$('songGenre').value.trim().slice(0,40),artist:$('songArtist').value.trim().slice(0,60),mood:$('songMood').value.trim().slice(0,40)};
   if(editing){var s=song(editing);s.title=t;s.text=x;for(var k in mf)s[k]=mf[k]}
-  else{var n={id:uid(),title:t,text:x};for(var k2 in mf)n[k2]=mf[k2];S.songs.push(n);editing=n.id;var set=curSet();if(set)set.songIds.push(n.id)}
+  else{var n={id:uid(),title:t,text:x};for(var k2 in mf)n[k2]=mf[k2];S.songs.push(n);editing=n.id}
   save();openSong(editing);
 };
 $('bCancelEdit').onclick=function(){openMenu('songs')};
