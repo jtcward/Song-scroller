@@ -367,9 +367,10 @@ body.locked #sheet{overflow-y:hidden}
   <input id="songArtist" type="text" placeholder="Artist (helps identify the recording)" autocomplete="off">
   <div class="row"><input id="songGenre" type="text" placeholder="Genre" autocomplete="off"><input id="songMood" type="text" placeholder="Mood" autocomplete="off"></div>
   <input id="songNote" type="text" placeholder="Note (tuning, reminder)" autocomplete="off">
+  <div id="chordHint" style="font-size:13px;color:var(--dim)">Chords not showing up as chords? Tap in the line (or select several), then tap Chords.</div>
   <textarea id="songText" placeholder="Paste chords and lyrics here" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
   <button id="bDelSong">Delete song</button>
-  <div id="editBar" class="glass"><button id="bCancelEdit">Cancel</button><button id="bPaste">Paste</button><button id="bSaveSong" class="primary">Save</button></div>
+  <div id="editBar" class="glass"><button id="bCancelEdit">Cancel</button><button id="bChord" aria-label="Mark selected lines as chords">Chords</button><button id="bPaste">Paste</button><button id="bSaveSong" class="primary">Save</button></div>
 </section>
 
 <nav id="nav" class="hide" aria-label="Main">
@@ -416,7 +417,9 @@ var CH=/^[A-G][#b]?(?:maj|min|m|M|dim|aug|sus|add|\+|°)?\d{0,2}(?:(?:sus|add|ma
 function isChordLine(s){var t=s.trim().split(/\s+/).filter(Boolean);if(!t.length)return false;var n=0;t.forEach(function(x){if(CH.test(x)||/^(x\d+|\||-|N\.?C\.?|\/|%)$/i.test(x))n++});return n/t.length>=0.8}
 function isTab(s){return /^\s*[A-Ga-g]?[|:]?[-0-9hpbrx\/\\~^()|\s.]{8,}$/.test(s)&&(s.match(/-/g)||[]).length>=3}
 function isSec(s){return /^\s*\[[^\]]+\]\s*$/.test(s)||/^\s*(intro|verse|chorus|pre-?chorus|bridge|outro|solo|interlude)\b[^a-z]{0,12}\d*\s*:?\s*$/i.test(s)}
-function classify(s){if(!s.trim())return 'blank';if(isSec(s))return 'sec';if(isTab(s))return 'tab';if(isChordLine(s))return 'chord';return 'lyric'}
+function forced(s){return /^\s*~/.test(s)}
+function unf(s){return s.replace(/^(\s*)~\s?/,'$1')}
+function classify(s){if(!s.trim())return 'blank';if(forced(s))return 'chord';if(isSec(s))return 'sec';if(isTab(s))return 'tab';if(isChordLine(s))return 'chord';return 'lyric'}
 var STOP=new Set(['the','a','an','and','i','you','to','of','in','it','is','my','me','that','on','oh','yeah','we','be','so','but']);
 function norm(s){return s.toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').split(/\s+/).filter(Boolean)}
 var VOC=/^(a+h+|a+a+h*|o+h+|o+o+h*|u+h+|m+h*m+|h+m+|la+|na+|da+|doo+|whoa+|woah|ha+|sha+|shoo+|h?oo+|woo+)$/;
@@ -428,7 +431,7 @@ function detectKey(text){
   var cnt={},tot=0,first=-1,last=-1;
   String(text||'').split('\n').forEach(function(l){
     if(classify(l)!=='chord')return;
-    l.trim().split(/\s+/).forEach(function(t){
+    l=unf(l);l.trim().split(/\s+/).forEach(function(t){
       if(!CH.test(t))return;var k=keyOf(t);if(k===null)return;
       cnt[k]=(cnt[k]||0)+1;tot++;if(first<0)first=k;last=k;
     });
@@ -548,9 +551,9 @@ function render(songs,notes){
         blk.addEventListener('click',function(){if(listening)logAdd('taps');goTo(o.n,true)});L.push(o);seenLyric=true;pend=[];
       }
     }
-    function addChordToks(line,el){line.trim().split(/\s+/).forEach(function(t){if(CH.test(t)){var k=keyOf(t);if(k!==null)C.push({el:el,k:k})}})}
+    function addChordToks(line,el){line.trim().split(/\s+/).forEach(function(t){t=t.charAt(0).toUpperCase()+t.slice(1);if(CH.test(t)||/^[A-G][#b]?(?:m|maj|min|dim|aug|sus|add|\d|\/|$)/.test(t)){var k=keyOf(t);if(k!==null)C.push({el:el,k:k})}})}
     while(i<lines.length){
-      var line=lines[i],ty=classify(line);
+      var line=lines[i],ty=classify(line);if(ty==='chord')line=unf(line);
       if(ty==='blank'){var sp=document.createElement('div');sp.className='spacer';inner.appendChild(sp);nextAuto=true;i++;continue}
       if(ty==='sec'){
         var sd=row('sec',line.trim());inner.appendChild(sd);
@@ -936,7 +939,7 @@ $('bDelSet').onclick=function(){
 };
 var OPEN=new Set(['A','Am','A7','Am7','Amaj7','Asus2','Asus4','A7sus4','C','C7','Cmaj7','Cadd9','D','Dm','D7','Dm7','Dsus2','Dsus4','Dmaj7','Dadd9','E','Em','E7','Em7','Esus4','G','G7','Gmaj7','Gsus4','Gadd9','B7','Fmaj7']);
 function hardChords(s){
-  var seen={};(s.text||'').replace(/\r/g,'').split('\n').forEach(function(l){if(classify(l)==='chord')l.trim().split(/\s+/).forEach(function(t){if(CH.test(t)){var c=t.split('/')[0];if(!OPEN.has(c))seen[c]=1}})});
+  var seen={};(s.text||'').replace(/\r/g,'').split('\n').forEach(function(l){if(classify(l)==='chord')unf(l).trim().split(/\s+/).forEach(function(t){if(CH.test(t)){var c=t.split('/')[0];if(!OPEN.has(c))seen[c]=1}})});
   return Object.keys(seen);
 }
 function renderStats(set){
@@ -1251,6 +1254,13 @@ $('bDelSong').onclick=function(){
   S.sets.forEach(function(st){removeFromSet(st,editing)});
   if(S.songId===editing)S.songId=S.songs[0].id;
   save();updateNav();openMenu('songs');
+};
+$('bChord').onclick=function(){
+  var ta=$('songText'),v=ta.value,a=ta.selectionStart,b=ta.selectionEnd;
+  var st=v.lastIndexOf('\n',a-1)+1,en=v.indexOf('\n',b>a?b-1:b);if(en<0)en=v.length;
+  var ls=v.slice(st,en).split('\n'),real=ls.filter(function(l){return l.trim()}),all=real.length&&real.every(forced);
+  var out=ls.map(function(l){if(!l.trim())return l;return all?unf(l):(forced(l)?l:'~ '+l.replace(/^\s+/,''))}).join('\n');
+  ta.value=v.slice(0,st)+out+v.slice(en);ta.focus();ta.setSelectionRange(st,st+out.length);
 };
 $('bPaste').onclick=function(){
   try{navigator.clipboard.readText().then(function(t){$('songText').value=cleanText(t)}).catch(function(){$('songText').focus()})}catch(e){$('songText').focus()}
