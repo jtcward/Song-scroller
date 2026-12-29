@@ -278,6 +278,20 @@ body.locked #sheet{overflow-y:hidden}
 </style>
 <div id="quick" class="hide"><div id="quickBox"><div id="quickTitle"></div><div id="quickList"></div><button id="quickClose">Close</button></div></div>
 
+<style>
+#sheet{touch-action:pan-x pan-y}
+#pzTip{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;white-space:nowrap;text-align:center;background:var(--bar);border:1px solid var(--accent);border-radius:16px;padding:12px 20px}
+#pzSize{font-size:24px;font-weight:800}
+#pzNote{font-size:14px;color:var(--dim)}
+#ask{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;z-index:30}
+#askBox{width:100%;background:var(--bar);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:22px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#askTitle{font-size:20px;font-weight:800;overflow-wrap:anywhere}
+#askText{font-size:15px;line-height:1.4;color:var(--dim);margin-bottom:6px;overflow-wrap:anywhere}
+#askBox button{min-height:50px}
+#askYes{background:#ff6b6b;color:#200;border-color:transparent;font-weight:700}
+</style>
+<div id="pzTip" class="hide" role="status"><div id="pzSize"></div><div id="pzNote"></div></div>
+<div id="ask" class="hide" role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askText"><div id="askBox"><div id="askTitle"></div><div id="askText"></div><button id="askYes"></button><button id="askNo"></button></div></div>
 <section id="lib" class="panel">
   <div id="bkBanner" class="banner hide"><div id="bkText"></div><div class="row"><button id="bkNow" class="primary">Back up now</button><button id="bkLater">Later</button></div></div>
 
@@ -332,6 +346,7 @@ body.locked #sheet{overflow-y:hidden}
     <div class="ph"><button id="bSetBack" aria-label="Back"></button><h2>Settings</h2></div>
     <h3>Display</h3>
     <div class="row"><button id="bMinus" aria-label="Smaller text">A−</button><span id="sizeVal"></span><button id="bPlus" aria-label="Larger text">A+</button><button id="bTheme">Light</button></div>
+    <p>Pinch the lyrics on a song to give that song its own size.</p>
     <h3>Mic check</h3>
     <p>Test your mic before a show. Put the phone where it will sit on stage, about 12 to 24 inches away.</p>
     <div id="mcMeter"><div id="mcBar"></div></div>
@@ -469,7 +484,12 @@ function cleanText(t){
 /* ---------- sheet: fixed text size, chord-aware wrapping ---------- */
 var L=[],C=[],cur=-1,cp=-1,cmiss=0,fs=20,cols=30,hl=[],chipList=[];
 try{var sf=parseInt(localStorage.getItem('cs_fs'),10);if(sf>=14&&sf<=34)fs=sf}catch(e){}
+/* fsBase is the size from Settings. A song with its own size (set by pinching) uses that instead. */
+var fsBase=fs,laidH=0;
+function clampFs(n){return Math.max(14,Math.min(34,Math.round(n)))}
+function useFs(){fs=(US[0]&&US[0].fs)||fsBase}
 function measure(){
+  laidH=sheet.clientHeight;
   inner.style.fontSize=fs+'px';
   var pr=document.createElement('span');pr.style.cssText='position:absolute;visibility:hidden;white-space:pre';pr.textContent=new Array(41).join('M');
   inner.appendChild(pr);var w=pr.getBoundingClientRect().width/40;inner.removeChild(pr);
@@ -664,14 +684,60 @@ function goTo(i,instant){
   if(instant&&tmr&&tm)tm.off=tm.T[i]-(nowMs()-tm.t0-tm.held);
   if(instant){manualAt=nowMs();for(var q=0;q<C.length;q++)if(C[q].el===o.el){cp=q-1;break}}
 }
-function relayout(){
-  if(isHidden()||sheet.clientWidth<50||!US.length)return;
-  var c=cur,st=sheet.scrollTop;
-  render(US,curNotes);
-  if(c>=0&&c<L.length){cur=c;setHl([L[c].el]);updateChip();updateCue()}
-  sheet.scrollTop=st;
+/* The line to hold still while the text is laid out again: the current line if it is on screen,
+   otherwise whatever is at height y. Rows keep their order, so an index finds the same one afterwards. */
+function anchorAt(y){
+  var st=sheet.scrollTop,k=inner.children,o=cur>=0&&L[cur]?L[cur].el:null,i=0;
+  if(o&&o.offsetTop+o.offsetHeight>st&&o.offsetTop<st+(laidH||sheet.clientHeight))i=[].indexOf.call(k,o);
+  else{o=null;while(i+1<k.length&&k[i+1].offsetTop<=st+y)i++}
+  return {i:i,off:k[i]?k[i].offsetTop-st:0,cur:!!o};
 }
-function setFs(n){fs=Math.max(14,Math.min(34,n));try{localStorage.setItem('cs_fs',String(fs))}catch(e){}$('sizeVal').textContent=fs+' px';relayout()}
+function holdAnchor(a){
+  var el=inner.children[a.i],off=a.off;if(!el)return;
+  if(a.cur){var pad=topPad();off=Math.max(pad,Math.min(off,sheet.clientHeight-110-el.offsetHeight))}
+  sheet.scrollTop=Math.max(0,el.offsetTop-off);
+}
+function relayout(y){
+  if(isHidden()||sheet.clientWidth<50||!US.length)return;
+  var c=cur,a=anchorAt(typeof y==='number'?y:topPad()),keep=[cp,advN,moveBase];
+  render(US,curNotes);
+  cp=keep[0];advN=keep[1];moveBase=keep[2];
+  if(c>=0&&c<L.length){cur=c;setHl([L[c].el]);updateChip();updateCue()}
+  holdAnchor(a);
+}
+function setFs(n){fsBase=clampFs(n);try{localStorage.setItem('cs_fs',String(fsBase))}catch(e){}$('sizeVal').textContent=fsBase+' px';useFs();relayout()}
+
+/* pinch the sheet to give this song its own text size */
+var pz=null,pzEnd=0,pzTm=0;
+function pzDist(t){return Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)}
+function pzShow(){
+  $('pzSize').textContent='Text size '+pz.f;
+  $('pzNote').textContent=pz.f===fsBase?'Same as Settings':US.length>1?'Saved for this medley':'Saved for this song';
+  clearTimeout(pzTm);$('pzTip').classList.remove('hide');
+}
+sheet.addEventListener('touchstart',function(e){
+  if(e.touches.length!==2||locked)return;
+  if(e.cancelable)e.preventDefault();
+  pz={d:Math.max(1,pzDist(e.touches)),from:fs,f:fs,y:(e.touches[0].clientY+e.touches[1].clientY)/2-sheet.getBoundingClientRect().top};
+},{passive:false});
+sheet.addEventListener('touchmove',function(e){
+  if(!pz||e.touches.length<2)return;
+  if(e.cancelable)e.preventDefault();
+  var f=clampFs(pz.from*pzDist(e.touches)/pz.d);if(f===pz.f)return;
+  /* Only scale here. Wrapping again would replace the element under the fingers and end the touch. */
+  var a=anchorAt(pz.y);pz.f=f;inner.style.fontSize=f+'px';holdAnchor(a);pzShow();
+},{passive:false});
+function pzDone(e){
+  if(!pz||e.touches.length>1)return;
+  var p=pz;pz=null;pzEnd=nowMs();pzTm=setTimeout(function(){$('pzTip').classList.add('hide')},1200);
+  if(p.f===fs){inner.style.fontSize=fs+'px';return}
+  if(p.f===fsBase)delete US[0].fs;else US[0].fs=p.f;
+  save();useFs();relayout(p.y);
+}
+sheet.addEventListener('touchend',pzDone);sheet.addEventListener('touchcancel',pzDone);
+sheet.addEventListener('gesturestart',function(e){e.preventDefault()});
+/* a finger leaving a pinch must not count as a tap on a line */
+sheet.addEventListener('click',function(e){if(pz||nowMs()-pzEnd<400){e.stopPropagation();e.preventDefault()}},true);
 
 /* ---------- fuzzy matching ---------- */
 function lev(a,b,max){
@@ -820,7 +886,7 @@ function openSong(id){
   if(set){var us=unitsOf(set);for(var a=0;a<us.length;a++){var k=us[a].ids.indexOf(id);if(k>=0){ids=us[a].ids.slice();ix=k;break}}}
   US=ids.map(song).filter(Boolean);curNotes=(set&&set.tnote)||{};ix=Math.max(0,Math.min(ix,US.length-1));
   S.songId=id;save();view('sheet');
-  render(US,curNotes);sheet.scrollTop=0;
+  useFs();render(US,curNotes);sheet.scrollTop=0;
   setStrip(ix);updateNav();
   if(ix>0){for(var q=0;q<L.length;q++)if(L[q].si===ix){goTo(q,true);break}}
 }
@@ -903,6 +969,19 @@ $('gearSets').onclick=function(){showTab('settings')};
 $('gearSongs').onclick=function(){showTab('settings')};
 $('bSetBack').onclick=function(){mcStop();showTab(prevTab)};
 
+/* ---------- confirm before deleting ---------- */
+var askFn=null,askAt=0;
+function ask(title,text,yes,no,fn){
+  $('askTitle').textContent=title;$('askText').textContent=text;$('askYes').textContent=yes;$('askNo').textContent=no;
+  askFn=fn;askAt=Date.now();$('ask').classList.remove('hide');$('askNo').focus();
+}
+function askClose(){askFn=null;$('ask').classList.add('hide')}
+/* a double tap on Delete must not land on the confirm button that appears under the finger */
+$('askYes').onclick=function(){if(Date.now()-askAt<400)return;var f=askFn;askClose();if(f)f()};
+$('askNo').onclick=askClose;
+$('ask').onclick=function(e){if(e.target===this&&Date.now()-askAt>=400)askClose()};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&askFn)askClose()});
+
 /* ---------- sets tab ---------- */
 function setViewShow(v){setView=v;['list','detail','pick','ana'].forEach(function(x){$('sv-'+x).classList.toggle('hide',x!==v)})}
 function setTotalText(set){var tot=0;set.songIds.forEach(function(id){var s=song(id);if(s)tot+=s.len||0});var md=unitsOf(set).filter(function(u){return u.ids.length>1}).length;return set.songIds.length+' songs'+(md?' · '+md+' medley'+(md>1?'s':''):'')+(tot?' · '+fmt(tot):'')}
@@ -935,7 +1014,10 @@ $('bDup').onclick=function(){
 };
 $('bDelSet').onclick=function(){
   var s=getDetail();if(!s)return;
-  S.sets=S.sets.filter(function(x){return x.id!==s.id});if(S.setId===s.id)S.setId=null;detailId=null;save();updateNav();setViewShow('list');renderSets();
+  var n=s.songIds.length,med=unitsOf(s).some(function(u){return u.ids.length>1});
+  ask('Delete “'+s.name+'”?','The set list'+(med?' and its medleys':'')+' will be deleted.'+(n?(n===1?' Its song stays':' Its '+n+' songs stay')+' in your Library.':'')+' This cannot be undone.','Delete set','Keep set',function(){
+    S.sets=S.sets.filter(function(x){return x.id!==s.id});if(S.setId===s.id)S.setId=null;detailId=null;save();updateNav();setViewShow('list');renderSets();
+  });
 };
 var OPEN=new Set(['A','Am','A7','Am7','Amaj7','Asus2','Asus4','A7sus4','C','C7','Cmaj7','Cadd9','D','Dm','D7','Dm7','Dsus2','Dsus4','Dmaj7','Dadd9','E','Em','E7','Em7','Esus4','G','G7','Gmaj7','Gsus4','Gadd9','B7','Fmaj7']);
 function hardChords(s){
@@ -1147,13 +1229,13 @@ $('bNewSong').onclick=function(){editSong(null)};
 function renderSettings(){mcStop();renderLog();
   var nk=S.songs.filter(function(s){return !s.key&&detectKey(s.text)!==null}).length;
   $('bKeys').textContent=nk?'Fill in missing keys ('+nk+')':'Fill in missing keys';
-$('sizeVal').textContent=fs+' px';$('lastBk').textContent='Last backup: '+bkAgo()}
+$('sizeVal').textContent=fsBase+' px';$('lastBk').textContent='Last backup: '+bkAgo()}
 $('bKeys').onclick=function(){
   var n=0;S.songs.forEach(function(s){if(!s.key){var k=soundingKey(s.text,s.capo);if(k){s.key=k;n++}}});
   save();renderSettings();$('keyMsg').textContent=n?'Filled in '+n+' keys. Capo is included, so these are the sounding keys.':'Nothing to fill in.';
 };
-$('bMinus').onclick=function(){setFs(fs-1)};
-$('bPlus').onclick=function(){setFs(fs+1)};
+$('bMinus').onclick=function(){setFs(fsBase-1)};
+$('bPlus').onclick=function(){setFs(fsBase+1)};
 function themeLabel(){$('bTheme').textContent=document.documentElement.classList.contains('light')?'Dark':'Light'}
 $('bTheme').onclick=function(){document.documentElement.classList.toggle('light');themeLabel();try{localStorage.setItem('cs_theme',document.documentElement.classList.contains('light')?'l':'d')}catch(e){}};
 
@@ -1250,10 +1332,13 @@ $('bSaveSong').onclick=function(){
 $('bCancelEdit').onclick=function(){openMenu('songs')};
 $('bDelSong').onclick=function(){
   if(!editing||S.songs.length<2)return;
-  S.songs=S.songs.filter(function(s){return s.id!==editing});
-  S.sets.forEach(function(st){removeFromSet(st,editing)});
-  if(S.songId===editing)S.songId=S.songs[0].id;
-  save();updateNav();openMenu('songs');
+  var id=editing,s=song(id),inSets=setsOf(s).map(function(x){return x.name});
+  ask('Delete “'+(s.title||'Untitled')+'”?','Its chords and lyrics will be deleted'+(inSets.length?', and it will be removed from '+inSets.join(', '):'')+'. This cannot be undone.','Delete song','Keep song',function(){
+    S.songs=S.songs.filter(function(x){return x.id!==id});
+    S.sets.forEach(function(st){removeFromSet(st,id)});
+    if(S.songId===id)S.songId=S.songs[0].id;
+    save();updateNav();openMenu('songs');
+  });
 };
 $('bChord').onclick=function(){
   var ta=$('songText'),v=ta.value,a=ta.selectionStart,b=ta.selectionEnd;
@@ -1499,7 +1584,7 @@ function clean(o){
   o.songs.slice(0,2000).forEach(function(s){
     if(s&&typeof s.text==='string'){var id=(typeof s.id==='string'&&/^[\w-]{1,32}$/.test(s.id)&&s.id!=='__proto__')?s.id:uid();if(ids[id])id=uid();ids[id]=1;
       var tp=parseInt(s.tempo,10);
-      songs.push({id:id,title:String(s.title||'Untitled').slice(0,200),text:s.text.slice(0,100000),capo:Math.max(0,Math.min(12,parseInt(s.capo,10)||0)),key:String(s.key||'').slice(0,8),len:Math.max(0,Math.min(36000,parseInt(s.len,10)||0)),note:String(s.note||'').slice(0,200),timing:cleanTiming(s.timing),
+      songs.push({id:id,title:String(s.title||'Untitled').slice(0,200),text:s.text.slice(0,100000),capo:Math.max(0,Math.min(12,parseInt(s.capo,10)||0)),key:String(s.key||'').slice(0,8),len:Math.max(0,Math.min(36000,parseInt(s.len,10)||0)),note:String(s.note||'').slice(0,200),timing:cleanTiming(s.timing),fs:(s.fs>=14&&s.fs<=34)?Math.round(+s.fs):undefined,
         tempo:(tp>=40&&tp<=240)?tp:0,energy:Math.max(0,Math.min(5,parseInt(s.energy,10)||0)),genre:String(s.genre||'').slice(0,40),artist:String(s.artist||'').slice(0,60),mood:String(s.mood||'').slice(0,40)})}
   });
   var sets=[];
