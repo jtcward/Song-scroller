@@ -395,7 +395,9 @@ function pressLoop(){
   if(loop.state==='off'){countIn();loop.state='armed';}
   else if(loop.state==='rec'){
     if(ctx.currentTime<loop.t0)return; // not started yet
-    loop.state='closing';loop.target=barLine();}
+    loop.state='closing';
+    // end on the first bar line that leaves at least 3 seconds
+    const bar=P[$('feel').value].k.length*loop.six;loop.target=barLine();while(loop.target<ctx.currentTime+3)loop.target+=bar;}
   else stopLoop();
   loopShow();
 }
@@ -436,7 +438,7 @@ function loopStep(t,i,len,six){
   }
   if(i===0){
     if(loop.state==='armed'&&t>=loop.target-0.02){loop.state='rec';loop.t0=t;loop.six=six;loop.chart=[];loop.grooves=[];loopShow();}
-    else if(loop.state==='closing'&&loop.chart.length){finishLoop(t);groove=$('follow').checked?loop.grooves[0]:null;}
+    else if(loop.state==='closing'&&loop.chart.length&&t>=loop.target-0.02){finishLoop(t);groove=$('follow').checked?loop.grooves[0]:null;}
   }
   if(loop.state==='rec'||loop.state==='closing'){loop.chart.push({root,type});if(loop.chart.length*loop.six>110)loop.state='closing';}
   else if(loop.state==='play'){
