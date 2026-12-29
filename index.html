@@ -467,7 +467,7 @@ function cleanText(t){
 }
 
 /* ---------- sheet: fixed text size, chord-aware wrapping ---------- */
-var L=[],C=[],cur=-1,cp=-1,cmiss=0,fs=20,cols=30,hl=[],chipList=[];
+var L=[],C=[],cur=-1,cp=-1,recent=[],fs=20,cols=30,hl=[],chipList=[];
 try{var sf=parseInt(localStorage.getItem('cs_fs'),10);if(sf>=14&&sf<=34)fs=sf}catch(e){}
 function measure(){
   inner.style.fontSize=fs+'px';
@@ -514,7 +514,7 @@ $('bLogClear').onclick=function(){LOG={};try{localStorage.removeItem('cs_log')}c
 var secNo=0,advN=0;
 function render(songs,notes){
   measure();secNo=0;advN=0;moveBase=lastTotal;
-  inner.innerHTML='';L=[];C=[];cur=-1;cp=-1;cmiss=0;hl=[];
+  inner.innerHTML='';L=[];C=[];cur=-1;cp=-1;recent=[];hl=[];
   var secs=[],med=songs.length>1;
   songs.forEach(function(sg,si){
     var secCount={},pend=[],seenLyric=false,autoSec=!/^\s*\[[^\]]+\]\s*$/m.test(sg.text||''),nextAuto=true,partN=0,partLines=0;secNo++;
@@ -662,7 +662,7 @@ function goTo(i,instant){
   moveBase=lastTotal;moveAt=nowMs();arrW=0;
   if(teach){var e=nowMs()-teach.t0;teach.rec[i]=e;for(var k in teach.rec)if(+k>i)delete teach.rec[k]}
   if(instant&&tmr&&tm)tm.off=tm.T[i]-(nowMs()-tm.t0-tm.held);
-  if(instant){manualAt=nowMs();for(var q=0;q<C.length;q++)if(C[q].el===o.el){cp=q-1;break}}
+  if(instant){manualAt=nowMs();recent=[];for(var q=0;q<C.length;q++)if(C[q].el===o.el){cp=q-1;break}}
 }
 function relayout(){
   if(isHidden()||sheet.clientWidth<50||!US.length)return;
@@ -1356,18 +1356,40 @@ function detect(){
   var c=0;hist.forEach(function(x){if(x===best)c++});
   if(c>=3&&best!==lastConf){lastConf=best;onChord(best)}
 }
+/* Both settings look up to 4 chords ahead. Only Normal may move further than that, forward or back.
+   Most songs reuse the same few chords, so one matching chord says little about where the player is.
+   A far move needs the last RUN chords to have mostly left the expected path, and to appear in the
+   same order somewhere else on the sheet. */
+var RUN=4;
+function nextChord(i){var j=i+1;while(i>=0&&j<C.length&&C[j].k===C[i].k)j++;return j}
+function findRun(near){
+  var from=recent[0].from,best=-1,bd=1e9;
+  for(var p=0;p<C.length;p++){
+    if(C[p].k!==recent[RUN-1].k||(p&&C[p-1].k===C[p].k))continue; /* a chord written twice in a row is heard once */
+    var j=p,h=RUN-1;
+    while(h>0&&j>0){
+      j--;while(j>0&&C[j-1].k===C[j].k)j--;
+      if(C[j].k!==recent[--h].k){h=-1;break}
+    }
+    if(h!==0)continue;
+    if(p===near)return p;
+    var d=Math.abs(p-from); /* several places can fit: the closest keeps the move small */
+    if(d<bd){bd=d;best=p}
+  }
+  return best;
+}
 function onChord(k){
   heard.textContent='Heard: '+labelOf(k);
-  if(follow==='hold')return;
+  if(follow==='hold'){recent=[];return}
   if(!C.length)return;
-  if(cp>=0&&C[cp].k===k)return;
-  var f=-1,j;
-  for(j=cp+1;j<=cp+4&&j<C.length;j++)if(C[j].k===k){f=j;break}
-  if(f<0&&++cmiss>=3&&follow==='auto'){
-    for(j=cp+5;j<C.length;j++)if(C[j].k===k){f=j;break}
-    if(f<0)for(j=0;j<=cp;j++)if(C[j].k===k){f=j;break}
+  var f=-1,j,here=cp>=0&&C[cp].k===k;
+  if(!here)for(j=cp+1;j<=cp+4&&j<C.length;j++)if(C[j].k===k){f=j;break}
+  recent.push({k:k,from:cp,off:!here&&(f<0||f!==nextChord(cp))});if(recent.length>RUN)recent.shift();
+  if(here)return;
+  if(follow==='auto'&&recent.length===RUN&&recent.filter(function(x){return x.off}).length>=RUN-1){
+    var far=findRun(f);if(far>=0){f=far;recent=[]}
   }
-  if(f>=0){cmiss=0;cp=f;var el=C[f].el,o=null;for(var i=0;i<L.length;i++)if(L[i].el===el){o=L[i];break}
+  if(f>=0){cp=f;var el=C[f].el,o=null;for(var i=0;i<L.length;i++)if(L[i].el===el){o=L[i];break}
     if(o)autoGo(o.n);else{setHl([el]);scrollToEl(el)}}
 }
 function startChords(){
@@ -1430,7 +1452,7 @@ function stopTimed(){if(tmr){clearInterval(tmr);tmr=0}tm=null}
 $('bMic').addEventListener('click',function(){
   if(listening||want){stopAll();heard.textContent=idleText();return}
   if(teachArmed&&(mode==='scroll'||mode==='timed'))setMode('voice');
-  wakeLock();cp=-1;cmiss=0;
+  wakeLock();cp=-1;recent=[];
   if(mode==='scroll'){startScroll();return}
   if(mode==='timed'){startTimed();return}
   want=true;
