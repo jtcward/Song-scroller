@@ -253,7 +253,8 @@ body.locked #sheet{overflow-y:hidden}
 </style>
 <style>
 #sheet{padding:0 12px}
-#inner{padding:66px 0 55vh}
+/* only enough room below the last line to clear the bottom bar, so the end of a song stays on screen */
+#inner{padding:66px 0 calc(112px + env(safe-area-inset-bottom))}
 #cue{position:fixed;top:calc(env(safe-area-inset-top,0px) + 60px);left:8px;right:8px;width:auto;z-index:4;border-radius:14px;border:1px solid var(--accent);min-height:44px;padding:6px 14px}
 </style>
 <style>
@@ -280,6 +281,8 @@ body.locked #sheet{overflow-y:hidden}
 
 <style>
 #sheet{touch-action:pan-x pan-y}
+#strip,#bar,#heard{transition:opacity .35s}
+body.calm #strip,body.calm #bar,body.calm #heard{opacity:0;pointer-events:none}
 #pzTip{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;white-space:nowrap;text-align:center;background:var(--bar);border:1px solid var(--accent);border-radius:16px;padding:12px 20px}
 #pzSize{font-size:24px;font-weight:800}
 #pzNote{font-size:14px;color:var(--dim)}
@@ -688,7 +691,7 @@ function goTo(i,instant){
    otherwise whatever is at height y. Rows keep their order, so an index finds the same one afterwards. */
 function anchorAt(y){
   var st=sheet.scrollTop,k=inner.children,o=cur>=0&&L[cur]?L[cur].el:null,i=0;
-  if(o&&o.offsetTop+o.offsetHeight>st&&o.offsetTop<st+(laidH||sheet.clientHeight))i=[].indexOf.call(k,o);
+  if(o&&o.offsetTop+o.offsetHeight>st&&o.offsetTop<st+Math.max(laidH,sheet.clientHeight))i=[].indexOf.call(k,o);
   else{o=null;while(i+1<k.length&&k[i+1].offsetTop<=st+y)i++}
   return {i:i,off:k[i]?k[i].offsetTop-st:0,cur:!!o};
 }
@@ -776,7 +779,7 @@ try{var fm=localStorage.getItem('cs_jumps');if(fm==='off')follow=fm}catch(e){}
 var prevFollow='auto';
 function jumpLabel(){var f=follow==='hold'?prevFollow:follow;$('fNormal').classList.toggle('act',f!=='off');$('fStrict').classList.toggle('act',f==='off');
   var hb=$('bHold');setBtn(hb,'pause');hb.className=follow==='hold'?'on':'';hb.setAttribute('aria-label',follow==='hold'?'Resume following':'Hold position')}
-function setFollow(f){follow=f;farI=-1;jumpLabel();if(f==='hold')heard.textContent='Held. The sheet will not move on its own. Tap a line to move.';else if(listening)heard.textContent='Listening…';try{localStorage.setItem('cs_jumps',f==='hold'?'auto':f)}catch(e){}}
+function setFollow(f){follow=f;farI=-1;jumpLabel();barsWake();if(f==='hold')heard.textContent='Held. The sheet will not move on its own. Tap a line to move.';else if(listening)heard.textContent='Listening…';try{localStorage.setItem('cs_jumps',f==='hold'?'auto':f)}catch(e){}}
 $('bHold').onclick=function(){if(follow==='hold')setFollow(prevFollow==='hold'?'auto':prevFollow);else{prevFollow=follow;setFollow('hold')}};
 $('fNormal').onclick=function(){setFollow('auto')};$('fStrict').onclick=function(){setFollow('off')};
 function process(text){
@@ -1363,6 +1366,21 @@ function micUI(){
   setBtn($('bMode'),listening?'down':(mode==='voice'?'mic':mode==='chords'?'pick':'scroll'));$('bMode').setAttribute('aria-label',listening?'Next line':'Follow mode and sensitivity');if(listening)$('modePop').classList.add('hide');
   $('live').classList.toggle('lv',listening&&!teach);$('live').classList.toggle('rec',!!(listening&&teach));$('dock').classList.toggle('slim',listening);if(!listening&&follow==='hold'){follow=prevFollow==='hold'?'auto':prevFollow;jumpLabel()}
 }
+/* While a song is running the bars fade out. Any touch brings them back for a few seconds.
+   They stay up while the position is held, because Hold is then the button that is needed. */
+var calmTm=0,wokeTap=false;
+function barsWake(ms){
+  clearTimeout(calmTm);document.body.classList.remove('calm');
+  if(listening&&follow!=='hold')calmTm=setTimeout(function(){
+    if(['jump','quick'].some(function(id){return !$(id).classList.contains('hide')})){barsWake(ms);return}
+    document.body.classList.add('calm');
+  },ms||4000);
+}
+function inBars(e){return ['strip','bar'].some(function(id){var b=$(id).getBoundingClientRect();return b.height&&e.clientY>=b.top&&e.clientY<=b.bottom})}
+document.addEventListener('pointerdown',function(){wokeTap=document.body.classList.contains('calm');barsWake()},true);
+/* a tap where a hidden bar is only brings it back: it must not press a button or jump to the line behind */
+document.addEventListener('click',function(e){if(wokeTap&&e.detail&&inBars(e)){e.stopPropagation();e.preventDefault()}wokeTap=false},true);
+document.addEventListener('keydown',function(){barsWake()},true);
 var undoTm=0,undoFrom=-1;
 function showUndo(from,to){
   undoFrom=from;var n=to-from;$('undoTxt').textContent='Moved ahead '+n+' lines';$('undo').classList.remove('hide');
@@ -1370,7 +1388,7 @@ function showUndo(from,to){
 }
 $('bUndo').onclick=function(){if(undoFrom>=0){logAdd('undos');goTo(undoFrom,true)}$('undo').classList.add('hide');clearTimeout(undoTm)};
 function autoGo(t){var from=cur;goTo(t);if(from>=0&&t-from>=2){showUndo(from,t);logAdd('skips')}}
-function setMic(on){if(on&&!listening){logAdd('runs');if(teachArmed&&mode!=='scroll'&&mode!=='timed'){teach={t0:nowMs(),rec:{}};teachArmed=false;teachBtn();heard.textContent='Teaching. Sing the song through once.'}}var was=listening;if(!on)$('undo').classList.add('hide');listening=on;if(!on&&was&&teach)finishTeach();micUI()}
+function setMic(on){if(on&&!listening){logAdd('runs');if(teachArmed&&mode!=='scroll'&&mode!=='timed'){teach={t0:nowMs(),rec:{}};teachArmed=false;teachBtn();heard.textContent='Teaching. Sing the song through once.'}}var was=listening;if(!on)$('undo').classList.add('hide');listening=on;if(!on&&was&&teach)finishTeach();micUI();barsWake()}
 function setMode(m){
   if(listening||want)stopAll();
   mode=m;try{localStorage.setItem('cs_mode',m)}catch(e){}
