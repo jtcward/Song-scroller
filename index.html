@@ -1594,7 +1594,7 @@ function timingFor(){var f=US[0];if(!f||!f.timing||!L.length)return null;var t=f
 function fmtT(ms){var s=Math.round(ms/1000);return Math.floor(s/60)+':'+('0'+s%60).slice(-2)}
 function timedInfo(){var t=timingFor();$('timedInfo').textContent=t?'Timing saved · '+fmtT(t.t[t.t.length-1])+' to the last line.':'This song has no timing yet. Tap Record timing, then Start, and play it through once.'}
 function teachBtn(){$('bTeach').classList.toggle('act',teachArmed);$('bTeach').textContent=teachArmed?'Cancel recording':'Record timing'}
-$('bTeach').onclick=function(){if(!L.length)return;teachArmed=!teachArmed;teachBtn();heard.textContent=idleText();if(teachArmed)$('modePop').classList.add('hide')};
+$('bTeach').onclick=function(){if(!L.length)return;teachArmed=!teachArmed;teachBtn();if(teachArmed)setMode(recBy);heard.textContent=idleText();if(teachArmed)$('modePop').classList.add('hide')};
 function finishTeach(){
   var r=teach.rec;teach=null;var ks=Object.keys(r).map(Number).sort(function(a,b){return a-b}),n=L.length;
   if(ks.length<Math.ceil(n*0.6)){heard.textContent='Timing not saved. It only reached '+ks.length+' of '+n+' lines.';return}
@@ -1625,7 +1625,7 @@ function stopTimed(){if(tmr){clearInterval(tmr);tmr=0}tm=null}
 
 $('bMic').addEventListener('click',function(){
   if(listening||want){stopAll();heard.textContent=idleText();return}
-  if(teachArmed&&(mode==='scroll'||mode==='timed'))setMode(recBy);
+  if(teachArmed&&(mode==='scroll'||mode==='timed'))setMode('voice');
   wakeLock();cp=-1;cmiss=0;
   if(mode==='scroll'){startScroll();return}
   if(mode==='timed'){startTimed();return}
